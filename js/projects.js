@@ -1,37 +1,13 @@
 // Real projects only. `url: null` = private client tool (no public link).
-// `accent` tints the sky, the ring card and the laptop glow while the project is selected.
+// `video` = a short screen recording of the real thing (plays on the laptop and in the player);
+// `posterAt` = the second of the video the still image was taken from (the screen video starts there).
 export const projects = [
   {
-    name: 'Morganite',
-    accent: '#f2a27a',
-    year: '2026',
-    img: 'assets/work/morganite.jpg',
-    kind: { en: 'Jewelry brand website', sq: 'Uebfaqe për bizhuteri' },
-    desc: {
-      en: 'Landing page for a gold jewelry store in Ferizaj: full-screen scenes, the collection, a showroom map and an Albanian/English switch.',
-      sq: 'Faqe prezantuese për një dyqan bizhuterish ari në Ferizaj: skena në ekran të plotë, koleksioni, harta e dyqanit dhe kalimi shqip/anglisht.',
-    },
-    stack: ['GSAP', 'MapLibre', 'HTML/CSS/JS', 'Vercel'],
-    url: 'https://morganite-landing.vercel.app',
-  },
-  {
-    name: 'Morganite Admin',
-    accent: '#ecc9a0',
-    year: '2026',
-    img: 'assets/work/morganite-admin.jpg',
-    kind: { en: 'Sales dashboard', sq: 'Panel i shitjeve' },
-    desc: {
-      en: "Replaces the store's sales spreadsheet: a daily ledger with gold-loss math, clients, products, offers for the website and monthly reports.",
-      sq: 'Zëvendëson tabelën e shitjeve të dyqanit: libri ditor me llogaritjen e firës, klientët, produktet, ofertat për uebfaqen dhe raportet mujore.',
-    },
-    stack: ['Angular', 'FastAPI', 'PostgreSQL', 'Cloudflare'],
-    url: null,
-  },
-  {
     name: 'Mon Ami',
-    accent: '#e3b56c',
+    brand: 'monami',
     year: '2026',
     img: 'assets/work/monami.jpg',
+    video: 'assets/work/monami.mp4', posterAt: 0,
     kind: { en: 'Lounge bar website', sq: 'Uebfaqe për lounge bar' },
     desc: {
       en: 'One-page site for a lounge bar with the full food and drinks menu, smooth scroll animation and Albanian/English.',
@@ -41,23 +17,68 @@ export const projects = [
     url: 'https://www.monami-ks.com',
   },
   {
+    name: 'Morganite',
+    brand: 'morganite',
+    year: '2026',
+    img: 'assets/work/morganite.jpg',
+    video: 'assets/work/morganite.mp4', posterAt: 4.2,
+    kind: { en: 'Jewelry brand website', sq: 'Uebfaqe për bizhuteri' },
+    desc: {
+      en: 'Landing page for a gold jewelry store in Ferizaj: an opening that builds the logo, full-screen scene transitions, the collection and a 3D map flight to the showroom.',
+      sq: 'Faqe prezantuese për një dyqan bizhuterish ari në Ferizaj: hyrje që e ndërton logon, kalime skenash në ekran të plotë, koleksioni dhe fluturim 3D në hartë deri te dyqani.',
+    },
+    stack: ['GSAP', 'MapLibre', 'HTML/CSS/JS', 'Vercel'],
+    url: 'https://morganite-landing.vercel.app',
+  },
+  {
+    name: 'Morganite Admin',
+    brand: 'morganite',
+    year: '2026',
+    img: 'assets/work/morganite-admin.jpg',
+    video: 'assets/work/morganite-admin.mp4', posterAt: 2.2,
+    kind: { en: 'Sales dashboard', sq: 'Panel i shitjeve' },
+    desc: {
+      en: "Replaces the store's sales spreadsheet: clients, products with gold and diamonds, purchases, gifts and offers that also show up on the website.",
+      sq: 'Zëvendëson tabelën e shitjeve të dyqanit: klientët, produktet me ar dhe diamante, blerjet, dhuratat dhe ofertat që shfaqen edhe në uebfaqe.',
+    },
+    stack: ['Angular', 'FastAPI', 'PostgreSQL', 'Cloudflare'],
+    url: null,
+  },
+  {
     name: 'Mon Ami Admin',
-    accent: '#d9b27a',
+    brand: 'monami',
     year: '2026',
     img: 'assets/work/monami-admin.jpg',
-    kind: { en: 'Back-office app', sq: 'Aplikacion administrimi' },
+    video: 'assets/work/monami-admin.mp4', posterAt: 3,
+    live: true,
+    kind: { en: 'Real-time back office', sq: 'Panel administrimi në kohë reale' },
     desc: {
-      en: 'Runs the bar day to day: staff and pay, the daily cash sheet by shift, stock, roles and WhatsApp approvals for the owner.',
-      sq: 'E menaxhon lokalin çdo ditë: stafin dhe pagat, arkën ditore sipas ndërrimeve, stokun, rolet dhe aprovimet në WhatsApp për pronarin.',
+      en: 'Live and used every day by the bar: staff and pay, the cash sheet by shift, stock and WhatsApp approvals, updating in real time on every phone.',
+      sq: 'Live dhe në përdorim çdo ditë nga lokali: stafi dhe pagat, arka sipas ndërrimeve, stoku dhe aprovimet në WhatsApp, të përditësuara në kohë reale në çdo telefon.',
     },
     stack: ['Angular', 'FastAPI', 'PostgreSQL', 'Hetzner'],
     url: null,
   },
   {
+    name: 'Dini Company',
+    brand: 'dini',
+    year: '2026',
+    img: 'assets/work/dini.jpg',
+    video: 'assets/work/dini.mp4', posterAt: 2.6,
+    kind: { en: 'Doors & flooring showroom', sq: 'Sallon dyersh & dyshemesh' },
+    desc: {
+      en: 'Doors and laminate online: a hero that folds into a door, real floors laid plank by plank, a 3D viewer with 46 door models and the showroom on a map.',
+      sq: 'Dyer dhe laminat online: hyrje që paloset në një derë, dysheme reale të shtruara dërrasë pas dërrase, shikues 3D me 46 modele dyersh dhe salloni në hartë.',
+    },
+    stack: ['Three.js', 'GSAP', 'HTML/CSS/JS', 'Vercel'],
+    url: 'https://dini-company.vercel.app',
+  },
+  {
     name: 'Magic The Club',
-    accent: '#a95cff',
+    brand: 'magic',
     year: '2026',
     img: 'assets/work/magic.jpg',
+    video: 'assets/work/magic.mp4', posterAt: 0,
     kind: { en: 'Nightclub booking app', sq: 'Aplikacion rezervimesh për klub nate' },
     desc: {
       en: 'Events and table reservations by zone for a nightclub, installable on the phone, with an admin inbox that approves bookings.',
@@ -68,9 +89,10 @@ export const projects = [
   },
   {
     name: 'Matisse',
-    accent: '#e8708a',
+    brand: 'matisse',
     year: '2026',
     img: 'assets/work/matisse.jpg',
+    video: 'assets/work/matisse.mp4', posterAt: 2.5,
     kind: { en: 'Café website', sq: 'Uebfaqe për kafene' },
     desc: {
       en: 'Café site with offer pop-ups and a loyalty club, fed live from the owner\'s panel with one "put it on the website" button.',
@@ -81,9 +103,10 @@ export const projects = [
   },
   {
     name: 'PRISM',
-    accent: '#ff4b3e',
+    brand: 'prism',
     year: '2026',
     img: 'assets/work/prism.jpg',
+    video: null, posterAt: 0,
     kind: { en: 'Agency website', sq: 'Uebfaqe për agjenci' },
     desc: {
       en: 'One-page site for a creative agency with a 3D hero and orbit, tuned to stay at 60 fps even on office laptops.',
@@ -93,22 +116,19 @@ export const projects = [
     url: null,
     soon: true,
   },
-  {
-    name: 'Dini Company',
-    accent: '#dd9a55',
-    year: '2026',
-    img: 'assets/work/dini.jpg',
-    kind: { en: 'Doors & flooring showroom', sq: 'Sallon dyersh & dyshemesh' },
-    desc: {
-      en: 'Doors and laminate online: a 3D viewer with 46 door models, a floor scene you scroll through and the showroom on a map.',
-      sq: 'Dyer dhe laminat online: shikues 3D me 46 modele dyersh, skenë dyshemeje që e lëviz me scroll dhe salloni në hartë.',
-    },
-    stack: ['Three.js', 'GSAP', 'HTML/CSS/JS', 'Vercel'],
-    url: 'https://dini-company.vercel.app',
-  },
 ];
 
-// The knowledge orbit, in this order. `icon` = file in assets/icons (Simple Icons, CC0).
+// The brands I've built for, with their own logos (assets/logos). `ratio` = width / height.
+export const clients = [
+  { id: 'monami', name: 'Mon Ami', logo: 'assets/logos/monami.svg', ratio: 795 / 189 },
+  { id: 'morganite', name: 'Morganite', logo: 'assets/logos/morganite.svg', ratio: 2697 / 383 },
+  { id: 'dini', name: 'Dini Company', logo: 'assets/logos/dini.svg', ratio: 550 / 145 },
+  { id: 'magic', name: 'Magic The Club', logo: 'assets/logos/magic.png', ratio: 246 / 360 },
+  { id: 'matisse', name: 'Matisse', logo: 'assets/logos/matisse.png', ratio: 1 },
+  { id: 'prism', name: 'PRISM', logo: 'assets/logos/prism.svg', ratio: 716 / 437 },
+];
+
+// Knowledge, in this order. `icon` = file in assets/icons (Simple Icons, CC0).
 export const knowledge = [
   { name: 'JavaScript', icon: 'javascript' },
   { name: 'Node.js', icon: 'nodedotjs' },

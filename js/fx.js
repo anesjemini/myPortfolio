@@ -2,8 +2,8 @@ import gsap from 'gsap';
 
 /*
   Small interaction kit used across the page:
-  kinetic headlines (letters swell near the cursor), glass light, click ripples,
-  magnetic buttons, tilt, text scramble, the custom lens cursor and the marquee.
+  kinetic headlines (letters swell near the cursor), magnetic buttons, tilt, text scramble,
+  the cursor, rolling letters, buttons that fill from the pointer, and the marquee.
 */
 
 export const env = {
@@ -50,6 +50,7 @@ export function kinetic(el, lines, opts = {}) {
   el.setAttribute('aria-label', lines.join(' '));
   const box = document.createElement('span'); box.className = 'kin'; box.setAttribute('aria-hidden', 'true');
   const chars = [];
+  r.chars = chars;
   r.lines = lines.map((line) => { const l = document.createElement('span'); l.className = 'line'; splitInto(l, line, chars); box.append(l); return l; });
   el.replaceChildren(box);
   r.chars = chars;
@@ -65,10 +66,14 @@ function fit(r) {
   r.el.style.fontSize = '';
   if (innerWidth <= 720) return;
   const avail = r.el.clientWidth;
+  // measure at the resting width, a little swollen: letters may be mid-animation
+  const keep = r.chars.map((c) => c.style.fontVariationSettings);
+  r.chars.forEach((c) => { c.style.fontVariationSettings = `"wdth" ${r.o.base[0] + 3}, "wght" ${r.o.base[1] + 120}`; });
   const widest = Math.max(...r.lines.map((l) => l.offsetWidth));
-  if (widest > avail * 0.96) {
+  r.chars.forEach((c, i) => { c.style.fontVariationSettings = keep[i]; });
+  if (widest > avail * (r.o.room || 0.96)) {
     const fs = parseFloat(getComputedStyle(r.el).fontSize);
-    r.el.style.fontSize = (fs * (avail * 0.96) / widest).toFixed(1) + 'px';
+    r.el.style.fontSize = (fs * (avail * (r.o.room || 0.96)) / widest).toFixed(1) + 'px';
   }
 }
 
@@ -131,49 +136,6 @@ gsap.ticker.add((time) => {
   }
 });
 
-// ---------- glass: light that follows the cursor, click ripples ----------
-const glassSet = new Set();
-const gio = new IntersectionObserver((entries) => entries.forEach((e) => {
-  if (e.isIntersecting) glassSet.add(e.target);
-  else { glassSet.delete(e.target); e.target.style.setProperty('--lit', 0); e.target._lit = 0; }
-}), { rootMargin: '60px' });
-export function glassify(root = document) {
-  root.querySelectorAll('.glass').forEach((el) => { if (!el._glass) { el._glass = true; gio.observe(el); } });
-}
-let gq = false;
-const glassTick = () => {
-  gq = false;
-  if (!env.fine) return;
-  const reads = [];
-  for (const el of glassSet) reads.push([el, el.getBoundingClientRect()]);
-  for (const [el, r] of reads) {
-    const dx = Math.max(r.left - pointer.x, 0, pointer.x - r.right), dy = Math.max(r.top - pointer.y, 0, pointer.y - r.bottom);
-    const lit = pointer.active ? clamp(1 - Math.hypot(dx, dy) / 170, 0, 1) : 0;
-    if (lit > 0 || el._lit > 0) {
-      el.style.setProperty('--mx', (pointer.x - r.left).toFixed(0) + 'px');
-      el.style.setProperty('--my', (pointer.y - r.top).toFixed(0) + 'px');
-      el.style.setProperty('--lit', lit.toFixed(2));
-      el._lit = lit;
-    }
-  }
-};
-const queueGlass = () => { if (!gq) { gq = true; requestAnimationFrame(glassTick); } };
-addEventListener('pointermove', queueGlass, { passive: true });
-addEventListener('scroll', queueGlass, { passive: true });
-
-export function ripples() {
-  document.addEventListener('pointerdown', (e) => {
-    const g = e.target.closest('.glass'); if (!g || env.reduced) return;
-    const r = g.getBoundingClientRect();
-    let box = g.querySelector(':scope > .ripple-box');
-    if (!box) { box = document.createElement('span'); box.className = 'ripple-box'; box.setAttribute('aria-hidden', 'true'); g.append(box); }
-    const s = document.createElement('span'); s.className = 'ripple';
-    const size = Math.max(r.width, r.height) * 2.4;
-    s.style.cssText = `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${size}px;height:${size}px`;
-    box.append(s); s.addEventListener('animationend', () => s.remove());
-  });
-}
-
 // ---------- magnetic + tilt ----------
 export function magnetic(el, strength = 0.3) {
   if (!env.fine || env.reduced) return;
@@ -222,31 +184,16 @@ export function scramble(el, text, { duration = 0.75 } = {}) {
   requestAnimationFrame(step);
 }
 
-// ---------- custom cursor: a small glass lens ----------
-function liquidLens() {
-  const S = 88, c = document.createElement('canvas'); c.width = c.height = S;
-  const g = c.getContext('2d'), img = g.createImageData(S, S), R = S / 2;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = (x + 0.5 - R) / R, dy = (y + 0.5 - R) / R, r = Math.hypot(dx, dy);
-    let ox = 0, oy = 0;
-    if (r < 1) { const m = 0.2 * (1 - r * r) + 0.5 * Math.pow(r, 6); ox = -dx * m; oy = -dy * m; }
-    const i = (y * S + x) * 4;
-    img.data[i] = 128 + ox * 127; img.data[i + 1] = 128 + oy * 127; img.data[i + 2] = 128; img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  document.getElementById('lens-map')?.setAttribute('href', c.toDataURL());
-}
-
+// ---------- cursor: a dot, and a ring that trails it and stretches with speed ----------
 export function initCursor(label) {
   const off = { set() {}, refresh() {} };
   const root = document.querySelector('.cursor');
   if (!env.fine || env.reduced || !root) return off;
-  const lens = root.querySelector('.cursor__lens'), dot = root.querySelector('.cursor__dot');
+  const ring = root.querySelector('.cursor__ring'), dot = root.querySelector('.cursor__dot');
   const lab = root.querySelector('.cursor__label'), labIn = lab.firstElementChild;
   document.documentElement.classList.add('has-cursor');
-  if (navigator.userAgentData?.brands?.some((b) => /Chromium/i.test(b.brand))) { liquidLens(); document.documentElement.classList.add('liquid'); }
 
-  let x = -200, y = -200, lx = -200, ly = -200, s = 0.46, down = false, over = null;
+  let x = -200, y = -200, lx = -200, ly = -200, s = 1, st = 0, ang = 0, down = false, over = null;
   const ext = {};
   addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
@@ -261,7 +208,7 @@ export function initCursor(label) {
     if (o !== over) { over = o; refresh(); }
   });
   function refresh() {
-    const extLabel = ext.work || ext.avatar || null;
+    const extLabel = ext.work || ext.orbit || ext.avatar || null;
     const key = over?.dataset?.cursor;
     const text = extLabel || (key ? label('cursor.' + key) : '');
     if (labIn.textContent !== text) labIn.textContent = text;
@@ -269,22 +216,46 @@ export function initCursor(label) {
     root.classList.toggle('is-hover', !!(over || extLabel));
   }
   gsap.ticker.add(() => {
-    lx += (x - lx) * 0.22; ly += (y - ly) * 0.22;
+    const px = lx, py = ly;
+    lx += (x - lx) * 0.2; ly += (y - ly) * 0.2;
+    const vx = lx - px, vy = ly - py, sp = Math.hypot(vx, vy);
+    if (sp > 0.4) ang = Math.atan2(vy, vx);
+    st += (Math.min(sp / 26, 0.65) - st) * 0.25;
     const hasLabel = root.classList.contains('has-label'), hover = root.classList.contains('is-hover');
-    s += ((down ? 0.78 : hasLabel ? 1.12 : hover ? 0.9 : 0.46) - s) * 0.18;
-    dot.style.transform = `translate3d(${x}px,${y}px,0)`;
-    lens.style.transform = `translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) scale(${s.toFixed(3)})`;
+    s += ((hasLabel ? 0.4 : down ? 0.7 : hover ? 1.75 : 1) - s) * 0.18;
+    dot.style.transform = `translate3d(${x}px,${y}px,0) scale(${hover ? 0.5 : 1})`;
+    ring.style.transform = `translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0) rotate(${ang.toFixed(3)}rad) scale(${(s * (1 + st)).toFixed(3)},${(s * (1 - st * 0.45)).toFixed(3)})`;
     lab.style.transform = `translate3d(${lx.toFixed(1)}px,${ly.toFixed(1)}px,0)`;
   });
   return { set(src, text) { ext[src] = text || null; refresh(); }, refresh };
 }
 
-// ---------- marquee: two bands, speed and lean follow scroll ----------
+// ---------- letters that roll up on hover (a copy rides below each letter) ----------
+const esc = (c) => c.replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+export function roll(el) {
+  const text = el.textContent.replace(/\s+/g, ' ').trim();
+  if (!text || (el._roll === text && el.querySelector('.roll'))) return;
+  el._roll = text;
+  const chars = [...text].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
+  el.innerHTML = `<span class="sr-only">${esc(text)}</span><span class="roll" aria-hidden="true">${chars}</span>`;
+}
+export function rollAll(root = document) { root.querySelectorAll('[data-roll]').forEach(roll); }
+
+// ---------- buttons fill from the side the pointer comes in ----------
+export function hoverFill(root = document) {
+  root.querySelectorAll('.btn').forEach((b) => {
+    if (b._fill) return; b._fill = true;
+    const at = (e) => { const r = b.getBoundingClientRect(); b.style.setProperty('--hx', `${e.clientX - r.left}px`); b.style.setProperty('--hy', `${e.clientY - r.top}px`); };
+    b.addEventListener('pointerenter', at); b.addEventListener('pointerleave', at);
+  });
+}
+
+// ---------- marquee: speed and lean follow scroll ----------
 export function fillTrack(track, words) {
   track.textContent = '';
   const add = () => words.forEach((w) => {
     const s = document.createElement('span'); s.textContent = w; track.append(s);
-    const i = document.createElement('i'); i.className = 'mq-star'; track.append(i);
+    const i = document.createElement('i'); i.className = 'mq-sep'; track.append(i);
   });
   let guard = 0;
   do { add(); guard++; } while (track.scrollWidth < innerWidth * 1.25 && guard < 12);

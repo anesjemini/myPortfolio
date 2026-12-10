@@ -8,8 +8,9 @@
   <meta property="og:title" content="Anes Jemini, web &amp; software developer" />
   <meta property="og:description" content="Websites, 3D experiences, booking apps and dashboards. Based in Kosovo." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#070917" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237af2cf'/%3E%3Cstop offset='1' stop-color='%236d6bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070917'/%3E%3Cpath d='M14 50 L25 14 H31 L42 50 M19 37 H37 M50 14 V40 Q50 50 40 50 H36' fill='none' stroke='url(%23g)' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#04060b" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2304060b'/%3E%3Cpath d='M14 50 L25 14 H31 L42 50 M19 37 H37 M50 14 V40 Q50 50 40 50 H36' fill='none' stroke='%23eceff4' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet" />
@@ -50,16 +51,8 @@
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.mjs" />
 </head>
 <body class="is-loading">
-  <!-- liquid-glass lens for the cursor (Chromium); the map is drawn by js/fx.js -->
-  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage id="lens-map" x="0" y="0" width="88" height="88" preserveAspectRatio="none" result="map" />
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="88" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
-
-  <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
+  <!-- the live map behind everything, and the avatar above the page -->
+  <canvas id="terrain" aria-hidden="true"></canvas>
   <canvas id="companion" aria-hidden="true"></canvas>
 
   <div class="loader" id="loader" aria-hidden="true">
@@ -68,36 +61,35 @@
       <path pathLength="1" d="M8.5 24 H25.5" />
       <path pathLength="1" d="M36 4 V28 Q36 36 28 36 H24" />
     </svg>
-    <p class="loader__count"><span id="loader-num">0</span>%</p>
+    <p class="loader__count"><span id="loader-num">0</span></p>
   </div>
 
   <div class="cursor" aria-hidden="true">
-    <i class="cursor__lens"></i>
+    <i class="cursor__ring"></i>
     <i class="cursor__dot"></i>
     <p class="cursor__label"><span></span></p>
   </div>
 
-  <!-- Nav -->
   <header class="nav" id="nav">
-    <a href="#home" class="nav__brand glass" data-scroll data-magnetic data-i18n-aria="nav.homeAria">
-      <svg class="mono" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 36 L14 4 H20 L30 36" /><path d="M8.5 24 H25.5" /><path class="mono__j" d="M36 4 V28 Q36 36 28 36 H24" /></svg>
-      <span>Anes Jemini</span>
+    <a href="#home" class="nav__brand" data-scroll data-i18n-aria="nav.homeAria">
+      <svg class="mono" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 36 L14 4 H20 L30 36" /><path d="M8.5 24 H25.5" /><path d="M36 4 V28 Q36 36 28 36 H24" /></svg>
+      <span class="nav__name">Anes Jemini</span>
     </a>
-    <nav class="nav__links glass" data-i18n-aria="nav.sections">
+    <nav class="nav__links" data-i18n-aria="nav.sections">
+      <a href="#work" data-scroll data-roll data-i18n="nav.work">Work</a>
+      <a href="#clients" data-scroll data-roll data-i18n="nav.clients">Clients</a>
+      <a href="#services" data-scroll data-roll data-i18n="nav.services">Services</a>
+      <a href="#process" data-scroll data-roll data-i18n="nav.process">Process</a>
+      <a href="#contact" data-scroll data-roll data-i18n="nav.contact">Contact</a>
       <i class="nav__ind" aria-hidden="true"></i>
-      <a href="#home" data-scroll data-i18n="nav.home">Home</a>
-      <a href="#work" data-scroll data-i18n="nav.work">Work</a>
-      <a href="#services" data-scroll data-i18n="nav.services">Services</a>
-      <a href="#process" data-scroll data-i18n="nav.process">Process</a>
-      <a href="#contact" data-scroll data-i18n="nav.contact">Contact</a>
     </nav>
-    <button class="nav__menu glass" id="menu-toggle" aria-expanded="false" aria-controls="menu">
+    <button class="nav__menu" id="menu-toggle" type="button" aria-expanded="false" aria-controls="menu">
       <span id="menu-label" data-i18n="nav.menu">Menu</span><i class="burger" aria-hidden="true"><b></b><b></b></i>
     </button>
-    <div class="lang glass" role="group" data-i18n-aria="lang.group">
+    <div class="lang" role="group" data-i18n-aria="lang.group">
+      <button type="button" data-lang="sq" lang="sq" aria-pressed="false" title="Shqip">SQ</button>
+      <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
       <i class="lang__ind" aria-hidden="true"></i>
-      <button data-lang="sq" lang="sq" aria-pressed="false" title="Shqip">SQ</button>
-      <button data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
     </div>
   </header>
 
@@ -105,87 +97,96 @@
     <ul class="menu__links">
       <li style="--i:0"><a href="#home" data-scroll data-i18n="nav.home">Home</a></li>
       <li style="--i:1"><a href="#work" data-scroll data-i18n="nav.work">Work</a></li>
-      <li style="--i:2"><a href="#services" data-scroll data-i18n="nav.services">Services</a></li>
-      <li style="--i:3"><a href="#process" data-scroll data-i18n="nav.process">Process</a></li>
-      <li style="--i:4"><a href="#contact" data-scroll data-i18n="nav.contact">Contact</a></li>
+      <li style="--i:2"><a href="#clients" data-scroll data-i18n="nav.clients">Clients</a></li>
+      <li style="--i:3"><a href="#services" data-scroll data-i18n="nav.services">Services</a></li>
+      <li style="--i:4"><a href="#process" data-scroll data-i18n="nav.process">Process</a></li>
+      <li style="--i:5"><a href="#contact" data-scroll data-i18n="nav.contact">Contact</a></li>
     </ul>
     <div class="menu__side">
       <p class="label" data-i18n="menu.write">Write to me</p>
-      <a class="menu__mail glass" href="mailto:anesjemini1@gmail.com">anesjemini1@gmail.com</a>
+      <a class="menu__mail" href="mailto:anesjemini1@gmail.com">anesjemini1@gmail.com</a>
       <p class="label" data-i18n="menu.social">Social</p>
       <div class="menu__social">
-        <a class="social glass" href="https://instagram.com/anesjemini" target="_blank" rel="noopener"><i class="ico" style="-webkit-mask-image:url(assets/icons/instagram.svg);mask-image:url(assets/icons/instagram.svg)"></i><span>Instagram</span></a>
-        <a class="social glass" href="https://github.com/anesjemini" target="_blank" rel="noopener"><i class="ico" style="-webkit-mask-image:url(assets/icons/github.svg);mask-image:url(assets/icons/github.svg)"></i><span>GitHub</span></a>
+        <a href="https://instagram.com/anesjemini" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://github.com/anesjemini" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </div>
 
   <main id="main">
-    <!-- HERO -->
+    <!-- HERO: the copy on the left, Anes at his standing desk on the right -->
     <section class="hero" id="home">
       <div class="hero__copy">
-        <p class="hero__kicker"><span class="spark" aria-hidden="true"></span><span data-i18n="hero.kicker">Web &amp; software developer in Kosovo</span></p>
+        <p class="hero__kicker" data-i18n="hero.kicker">Web &amp; software developer in Kosovo</p>
         <h1 class="hero__title" id="hero-title">Websites that work. Software that runs the business.</h1>
         <p class="hero__lead" data-i18n="hero.lead">I'm Anes. I design and build fast websites, 3D experiences, booking apps and the dashboards behind them, from the first sketch to launch day and after.</p>
         <div class="hero__cta">
-          <a href="#work" class="btn btn--accent glass" data-scroll data-magnetic><span data-i18n="hero.cta1">See my work</span></a>
-          <a href="mailto:anesjemini1@gmail.com" class="btn glass" data-magnetic><span data-i18n="hero.cta2">Email me</span></a>
+          <a href="#work" class="btn btn--solid" data-scroll data-magnetic><span class="btn__t" data-roll data-i18n="hero.cta1">See my work</span></a>
+          <a href="mailto:anesjemini1@gmail.com" class="btn" data-magnetic><span class="btn__t" data-roll data-i18n="hero.cta2">Email me</span></a>
         </div>
       </div>
 
-      <div class="hero__stage glass" id="hero-stage" data-mode="day" data-slot="desk" role="region" data-i18n-aria="stage.aria" data-cursor="hi">
-        <div class="stage__sky" aria-hidden="true"></div>
-        <div class="stage__stars" aria-hidden="true"></div>
-        <div class="stage__modes glass" role="radiogroup" data-i18n-aria="mode.group">
-          <i class="seg__ind" aria-hidden="true"></i>
-          <button role="radio" data-mode="day" aria-checked="true"><span data-i18n="mode.day">Day</span></button>
-          <button role="radio" data-mode="sunset" aria-checked="false" tabindex="-1"><span data-i18n="mode.sunset">Sunset</span></button>
-          <button role="radio" data-mode="night" aria-checked="false" tabindex="-1"><span data-i18n="mode.night">Night</span></button>
-        </div>
-        <p class="stage__caption" aria-live="polite"><span data-i18n="stage.me">That's me,</span> <span id="stage-status">shipping one more fix.</span></p>
-        <button class="stage__hint glass" type="button"><span data-i18n="stage.hint">Click me to say hi</span></button>
+      <div class="hero__me">
+        <div class="hero__slot" id="hero-slot" data-slot="desk" data-cursor="hi"></div>
+        <p class="hero__caption" aria-live="polite"><span data-i18n="stage.me">That's me,</span> <span id="stage-status">shipping one more fix.</span></p>
       </div>
 
       <div class="hero__bar">
         <p class="status"><i class="pulse" aria-hidden="true"></i><span data-i18n="status.open">Open for new projects</span></p>
-        <p class="hero__time"><span data-i18n="time.kosovo">Kosovo</span><time class="js-time">--:--</time></p>
-        <a href="#work" class="scroll-cue glass" data-scroll data-magnetic data-i18n-aria="hero.scroll"><i aria-hidden="true"></i></a>
+        <p class="hero__time"><span data-i18n="time.kosovo">Kosovo</span> <time class="js-time">--:--</time></p>
+        <a href="#work" class="scroll-cue" data-scroll data-i18n-aria="hero.scroll"><i aria-hidden="true"></i></a>
       </div>
     </section>
 
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee__band marquee__band--a"><div class="marquee__track" id="mq-a"></div></div>
-      <div class="marquee__band marquee__band--b"><div class="marquee__track" id="mq-b"></div></div>
-    </div>
+    <div class="marquee" aria-hidden="true"><div class="marquee__track" id="mq-a"></div></div>
 
-    <!-- WORK -->
+    <!-- WORK: a laptop over a strip of projects that drifts right on its own -->
     <section class="work" id="work">
       <header class="sec-head">
         <h2 class="sec-title" data-key="work.title">Real projects, live for real businesses.</h2>
-        <p class="sec-sub reveal" data-i18n="work.sub">Drag the ring or pick a project. Each one opens on the laptop.</p>
+        <p class="sec-sub reveal" data-i18n="work.sub">They drift past on their own. Drag the strip or pick one and it loads on the laptop.</p>
       </header>
 
       <div class="work__stage">
-        <canvas id="work-canvas" role="img" data-cursor="drag" data-i18n-aria="work.canvas"></canvas>
+        <canvas id="work-canvas" role="img" data-i18n-aria="work.canvas"></canvas>
+        <div class="work__laptop" aria-hidden="true"></div>
         <div class="avatar-slot avatar-slot--work" data-slot="present" aria-hidden="true"></div>
-      </div>
-      <article class="work__info glass reveal" id="work-info">
-        <div class="work__top">
-          <p class="work__count"><b id="w-idx">1</b><span data-i18n="work.of">of</span><span id="w-total">8</span></p>
+        <article class="work__info" id="work-info">
+          <p class="work__count"><b id="w-idx">1</b> <span data-i18n="work.of">of</span> <span id="w-total">8</span></p>
+          <h3 class="work__name" id="w-name">Mon Ami</h3>
+          <p class="work__meta"><span id="w-kind"></span><span class="work__live" id="w-live-tag" hidden><i class="pulse" aria-hidden="true"></i><span data-i18n="work.live">Live, in daily use</span></span></p>
+          <p class="work__desc" id="w-desc"></p>
+          <ul class="work__stack" id="w-stack"></ul>
+          <div class="work__actions">
+            <button class="btn btn--solid btn--sm" id="w-watch" type="button"><span class="btn__t" data-roll data-i18n="work.watch">Watch the video</span></button>
+            <a class="btn btn--sm" id="w-link" href="#" target="_blank" rel="noopener" data-cursor="open"><span class="btn__t" data-roll data-i18n="work.visit">Visit site</span></a>
+            <span class="work__private" id="w-private"></span>
+          </div>
+          <span class="sr-only" id="w-live" aria-live="polite"></span>
+        </article>
+        <div class="work__strip" aria-hidden="true"></div>
+        <div class="work__ctrl">
+          <button class="icon-btn" id="w-prev" type="button" data-i18n-aria="work.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
           <div class="work__dots" id="w-dots" role="group" data-i18n-aria="work.dots"></div>
+          <button class="icon-btn" id="w-next" type="button" data-i18n-aria="work.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+          <button class="work__auto" id="w-auto" type="button" aria-pressed="false">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" /></svg>
+            <span id="w-auto-label" data-i18n="work.pause">Pause</span>
+          </button>
         </div>
-        <h3 class="work__name" id="w-name">Morganite</h3>
-        <p class="work__meta"><span id="w-kind"></span><span id="w-year"></span></p>
-        <p class="work__desc" id="w-desc"></p>
-        <ul class="work__stack" id="w-stack"></ul>
-        <div class="work__actions">
-          <button class="icon-btn glass" id="w-prev" type="button" data-magnetic data-i18n-aria="work.prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-          <button class="icon-btn glass" id="w-next" type="button" data-magnetic data-i18n-aria="work.next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
-          <a class="btn btn--sm btn--accent glass" id="w-link" href="#" target="_blank" rel="noopener" data-cursor="open"><span data-i18n="work.visit">Visit site</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3" /></svg></a>
-          <span class="work__private" id="w-private"></span>
-        </div>
-        <span class="sr-only" id="w-live" aria-live="polite"></span>
-      </article>
+      </div>
+    </section>
+
+    <!-- CLIENTS: the brands' own logos orbit around him -->
+    <section class="clients" id="clients">
+      <header class="sec-head">
+        <h2 class="sec-title" data-key="clients.title">Brands I've built for.</h2>
+        <p class="sec-sub reveal" data-i18n="clients.sub">Every logo here runs on something I made. Click one to see the work.</p>
+      </header>
+      <div class="orbit" id="orbit" data-i18n-aria="clients.aria" role="list">
+        <div class="avatar-slot avatar-slot--orbit" data-slot="orbit" aria-hidden="true"></div>
+      </div>
     </section>
 
     <!-- SERVICES -->
@@ -195,35 +196,29 @@
           <h2 class="sec-title" data-key="services.title">One developer, start to finish.</h2>
           <p class="sec-sub reveal" data-i18n="services.sub">You talk to me directly. I plan it with you, build every part myself and test it on real phones before it goes live.</p>
         </header>
-        <p class="svc__pick reveal" data-i18n="services.pick">Pick a service to see what I build it with.</p>
         <ul class="svc">
-          <li class="reveal"><button class="svc__item glass" type="button" aria-pressed="true" data-tilt>
-            <span class="svc__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M3 9h18M6.5 6.5h.01M9.5 6.5h.01" /></svg></span>
+          <li><button class="svc__item" type="button" aria-pressed="true">
             <span class="svc__name" data-i18n="svc.0.name">Websites</span>
-            <span class="svc__body"><span class="svc__desc"><span class="svc__txt" data-i18n="svc.0.desc">Business sites, menus and landing pages, in Albanian and English, fast on every phone.</span></span></span>
+            <span class="svc__desc"><span><span class="svc__txt" data-i18n="svc.0.desc">Business sites, menus and landing pages, in Albanian and English, fast on every phone.</span></span></span>
           </button></li>
-          <li class="reveal"><button class="svc__item glass" type="button" aria-pressed="false" data-tilt>
-            <span class="svc__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg></span>
+          <li><button class="svc__item" type="button" aria-pressed="false">
             <span class="svc__name" data-i18n="svc.1.name">3D &amp; animated sites</span>
-            <span class="svc__body"><span class="svc__desc"><span class="svc__txt" data-i18n="svc.1.desc">Interactive 3D scenes and scroll animation that make people stop and remember you.</span></span></span>
+            <span class="svc__desc"><span><span class="svc__txt" data-i18n="svc.1.desc">Interactive 3D scenes and scroll animation that make people stop and remember you.</span></span></span>
           </button></li>
-          <li class="reveal"><button class="svc__item glass" type="button" aria-pressed="false" data-tilt>
-            <span class="svc__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="9" rx="1.8" /><rect x="13.5" y="3" width="7.5" height="5" rx="1.8" /><rect x="13.5" y="11" width="7.5" height="10" rx="1.8" /><rect x="3" y="15" width="7.5" height="6" rx="1.8" /></svg></span>
+          <li><button class="svc__item" type="button" aria-pressed="false">
             <span class="svc__name" data-i18n="svc.2.name">Web apps &amp; dashboards</span>
-            <span class="svc__body"><span class="svc__desc"><span class="svc__txt" data-i18n="svc.2.desc">Admin panels for sales, staff, pay and stock that replace the spreadsheet.</span></span></span>
+            <span class="svc__desc"><span><span class="svc__txt" data-i18n="svc.2.desc">Admin panels for sales, staff, pay and stock that replace the spreadsheet.</span></span></span>
           </button></li>
-          <li class="reveal"><button class="svc__item glass" type="button" aria-pressed="false" data-tilt>
-            <span class="svc__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4M13 12.5l-2.5 3.5h3.5l-2.5 3.5" /></svg></span>
+          <li><button class="svc__item" type="button" aria-pressed="false">
             <span class="svc__name" data-i18n="svc.3.name">Booking &amp; automation</span>
-            <span class="svc__body"><span class="svc__desc"><span class="svc__txt" data-i18n="svc.3.desc">Reservations, offers, e-mail and WhatsApp alerts that save your team time.</span></span></span>
+            <span class="svc__desc"><span><span class="svc__txt" data-i18n="svc.3.desc">Reservations, offers, e-mail and WhatsApp alerts that save your team time.</span></span></span>
           </button></li>
         </ul>
       </div>
-      <div class="avatar-slot avatar-slot--services" data-slot="think">
-        <div class="orbit">
-          <ul class="orbit__ring" id="tool-ring" data-i18n-aria="services.knowledge"></ul>
-        </div>
-        <p class="orbit__label" data-i18n="services.knowledge">Knowledge</p>
+      <div class="services__side">
+        <div class="avatar-slot avatar-slot--services" data-slot="think" aria-hidden="true"></div>
+        <p class="kn__label" data-i18n="services.knowledge">Knowledge</p>
+        <ul class="kn" id="tool-grid" data-i18n-aria="services.knowledge"></ul>
       </div>
     </section>
 
@@ -241,23 +236,23 @@
         </div>
       </div>
       <ol class="steps">
-        <li class="reveal"><button class="step glass" type="button" data-tilt data-cursor="walk">
-          <span class="step__top"><span class="step__n">01</span><svg viewBox="0 0 48 48" class="step__icon" aria-hidden="true"><path d="M8 12h32v20H22l-8 7v-7H8z" /></svg></span>
+        <li><button class="step" type="button" data-cursor="walk">
+          <span class="step__n">01</span>
           <span class="step__name" data-i18n="step.0.name">Talk</span>
           <span class="step__desc" data-i18n="step.0.desc">We go over your business and customers. You get a clear plan and price.</span>
         </button></li>
-        <li class="reveal"><button class="step glass" type="button" data-tilt data-cursor="walk">
-          <span class="step__top"><span class="step__n">02</span><svg viewBox="0 0 48 48" class="step__icon" aria-hidden="true"><path d="M10 38l4-12L34 6l8 8-20 20zM30 10l8 8" /></svg></span>
+        <li><button class="step" type="button" data-cursor="walk">
+          <span class="step__n">02</span>
           <span class="step__name" data-i18n="step.1.name">Design</span>
           <span class="step__desc" data-i18n="step.1.desc">You click through the design and approve it before any code is written.</span>
         </button></li>
-        <li class="reveal"><button class="step glass" type="button" data-tilt data-cursor="walk">
-          <span class="step__top"><span class="step__n">03</span><svg viewBox="0 0 48 48" class="step__icon" aria-hidden="true"><path d="M16 14L6 24l10 10M32 14l10 10-10 10M27 8l-6 32" /></svg></span>
+        <li><button class="step" type="button" data-cursor="walk">
+          <span class="step__n">03</span>
           <span class="step__name" data-i18n="step.2.name">Build</span>
           <span class="step__desc" data-i18n="step.2.desc">Fast on every phone, with forms, bookings and everything it needs.</span>
         </button></li>
-        <li class="reveal"><button class="step glass" type="button" data-tilt data-cursor="walk">
-          <span class="step__top"><span class="step__n">04</span><svg viewBox="0 0 48 48" class="step__icon" aria-hidden="true"><path d="M24 4c8 6 10 16 6 26H18C14 20 16 10 24 4zM18 30l-6 6 4 6 4-6M30 30l6 6-4 6-4-6M24 16a3 3 0 100 .1" /></svg></span>
+        <li><button class="step" type="button" data-cursor="walk">
+          <span class="step__n">04</span>
           <span class="step__name" data-i18n="step.3.name">Launch</span>
           <span class="step__desc" data-i18n="step.3.desc">Live on your domain. I show you how it works and stay on for fixes.</span>
         </button></li>
@@ -270,19 +265,13 @@
     <p class="contact__kicker" data-i18n="contact.kicker">Still here? Good sign.</p>
     <h2 class="contact__title" id="contact-title">Got a project in mind?</h2>
     <div class="contact__actions">
-      <a class="mail glass" href="mailto:anesjemini1@gmail.com" data-magnetic>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7.5l8 5.5 8-5.5" /></svg>
-        <span>anesjemini1@gmail.com</span>
-      </a>
-      <button class="copy glass" id="copy-mail" type="button" data-magnetic data-cursor="copy" data-i18n-aria="contact.copyAria">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5" /><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" /></svg>
-        <span data-i18n="contact.copy">Copy</span>
-      </button>
+      <a class="mail" href="mailto:anesjemini1@gmail.com" data-magnetic><span class="mail__t" data-roll>anesjemini1@gmail.com</span></a>
+      <button class="btn btn--sm" id="copy-mail" type="button" data-cursor="copy" data-i18n-aria="contact.copyAria"><span class="btn__t" data-roll data-i18n="contact.copy">Copy</span></button>
     </div>
     <p class="contact__note" data-i18n="contact.note">I usually reply within a day.</p>
     <div class="contact__social">
-      <a class="social glass" href="https://instagram.com/anesjemini" target="_blank" rel="noopener" data-magnetic><i class="ico" style="-webkit-mask-image:url(assets/icons/instagram.svg);mask-image:url(assets/icons/instagram.svg)"></i><span>Instagram</span></a>
-      <a class="social glass" href="https://github.com/anesjemini" target="_blank" rel="noopener" data-magnetic><i class="ico" style="-webkit-mask-image:url(assets/icons/github.svg);mask-image:url(assets/icons/github.svg)"></i><span>GitHub</span></a>
+      <a class="social" href="https://instagram.com/anesjemini" target="_blank" rel="noopener"><i class="ico" style="-webkit-mask-image:url(assets/icons/instagram.svg);mask-image:url(assets/icons/instagram.svg)"></i><span data-roll>Instagram</span></a>
+      <a class="social" href="https://github.com/anesjemini" target="_blank" rel="noopener"><i class="ico" style="-webkit-mask-image:url(assets/icons/github.svg);mask-image:url(assets/icons/github.svg)"></i><span data-roll>GitHub</span></a>
     </div>
     <div class="avatar-slot avatar-slot--contact" data-slot="wave" aria-hidden="true"></div>
 
@@ -296,7 +285,7 @@
         <p class="label" data-i18n="contact.status">Status</p>
         <p class="status"><i class="pulse" aria-hidden="true"></i><span data-i18n="status.open">Open for new projects</span></p>
       </div>
-      <a href="#home" class="totop glass" data-scroll data-magnetic data-i18n-aria="contact.top">
+      <a href="#home" class="totop" data-scroll data-magnetic data-i18n-aria="contact.top">
         <svg class="totop__ring" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="31" pathLength="100" /></svg>
         <svg class="totop__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
       </a>
@@ -306,8 +295,21 @@
     <div class="contact__giant" aria-hidden="true">Anes Jemini</div>
   </footer>
 
-  <div class="say glass" id="say" aria-hidden="true"><span id="say-text"></span></div>
-  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+  <!-- the big player for a project's video -->
+  <div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="player-name" hidden>
+    <div class="player__scrim" data-close></div>
+    <div class="player__box">
+      <video class="player__video" id="player-video" muted loop playsinline preload="none"></video>
+      <div class="player__bar">
+        <p class="player__name" id="player-name"></p>
+        <a class="btn btn--sm" id="player-link" href="#" target="_blank" rel="noopener"><span class="btn__t" data-roll data-i18n="work.visit">Visit site</span></a>
+        <button class="icon-btn player__close" type="button" data-close data-i18n-aria="player.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="say" id="say" aria-hidden="true"><span id="say-text"></span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe__pane"></div><p class="wipe__word"></p></div>
 
   <script type="module" src="js/main.js"></script>

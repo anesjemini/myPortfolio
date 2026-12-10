@@ -6,7 +6,7 @@ const en = {
   'meta.title': 'Anes Jemini, web & software developer in Kosovo',
   'meta.desc': 'Anes Jemini builds fast websites, 3D experiences, booking apps and business dashboards. Web and software developer based in Kosovo.',
 
-  'nav.home': 'Home', 'nav.work': 'Work', 'nav.services': 'Services', 'nav.process': 'Process', 'nav.contact': 'Contact',
+  'nav.home': 'Home', 'nav.work': 'Work', 'nav.clients': 'Clients', 'nav.services': 'Services', 'nav.process': 'Process', 'nav.contact': 'Contact',
   'nav.menu': 'Menu', 'nav.close': 'Close', 'nav.sections': 'Sections', 'nav.homeAria': 'Anes Jemini, back to the top',
   'menu.write': 'Write to me', 'menu.social': 'Social',
   'lang.group': 'Language', 'lang.word': 'English',
@@ -15,9 +15,7 @@ const en = {
   'hero.title': ['Websites that work.', 'Software that runs', 'the business.'],
   'hero.lead': "I'm Anes. I design and build fast websites, 3D experiences, booking apps and the dashboards behind them, from the first sketch to launch day and after.",
   'hero.cta1': 'See my work', 'hero.cta2': 'Email me',
-  'mode.group': 'Lighting', 'mode.day': 'Day', 'mode.sunset': 'Sunset', 'mode.night': 'Night',
-  'stage.aria': 'A 3D version of Anes working at his desk. Click him to say hi.',
-  'stage.me': "That's me,", 'stage.hint': 'Click me to say hi',
+  'stage.me': "That's me,",
   'status.type': 'shipping one more fix.', 'status.sip': 'refuelling. Coffee helps.', 'status.stretch': 'taking a quick stretch.',
   'status.think': 'thinking it through.', 'status.wave': 'saying hi to you!',
   'status.open': 'Open for new projects', 'time.kosovo': 'Kosovo', 'hero.scroll': 'Scroll to my work',
@@ -25,10 +23,16 @@ const en = {
   'marquee': ['Websites', '3D experiences', 'Web apps', 'Dashboards', 'Booking systems', 'Automation'],
 
   'work.title': 'Real projects,<br>live for real businesses.',
-  'work.sub': 'Drag the ring or pick a project. Each one opens on the laptop.',
-  'work.canvas': 'Projects orbiting a laptop. Drag to turn the ring, click a project to open it.',
-  'work.visit': 'Visit site', 'work.private': 'Private client tool', 'work.soon': 'Launching soon',
+  'work.sub': 'They drift past on their own. Drag the strip or pick one and it loads on the laptop.',
+  'work.canvas': 'A laptop above a strip of projects that drifts to the right. Drag the strip, click a project to load it, click the screen to watch its video.',
+  'work.visit': 'Visit site', 'work.watch': 'Watch the video', 'work.private': 'Private client tool', 'work.soon': 'Launching soon',
+  'work.live': 'Live, in daily use', 'work.pause': 'Pause', 'work.play': 'Play',
   'work.prev': 'Previous project', 'work.next': 'Next project', 'work.dots': 'Projects', 'work.of': 'of',
+  'player.close': 'Close the video',
+
+  'clients.title': "Brands I've<br>built for.",
+  'clients.sub': 'Every logo here runs on something I made. Click one to see the work.',
+  'clients.aria': 'Client logos', 'clients.soon': 'launching soon',
 
   'services.title': 'One developer,<br>start to finish.',
   'services.sub': 'You talk to me directly. I plan it with you, build every part myself and test it on real phones before it goes live.',
@@ -53,17 +57,18 @@ const en = {
   'contact.note': 'I usually reply within a day.',
   'contact.time': 'Local time', 'contact.inKosovo': 'in Kosovo', 'contact.status': 'Status', 'contact.top': 'Back to top',
 
-  'say.desk': "Hey, I'm Anes 👋", 'say.present': 'These are live. Pick one!', 'say.think': 'This is what I build with.',
+  'say.desk': "Hey, I'm Anes 👋", 'say.present': 'These are live. Pick one!', 'say.orbit': 'Real clients, real work.', 'say.think': 'This is what I build with.',
   'say.walk': "Let's walk it through.", 'say.wave': 'Your turn. Say hi!', 'say.hi': 'Hey! 👋',
 
   'cursor.hi': 'Say hi', 'cursor.drag': 'Drag', 'cursor.open': 'Open', 'cursor.copy': 'Copy', 'cursor.walk': 'Walk here',
+  'cursor.view': 'View', 'cursor.watch': 'Watch', 'cursor.visit': 'Visit', 'cursor.logo': 'See it',
 };
 
 const sq = {
   'meta.title': 'Anes Jemini, zhvillues web & softueri në Kosovë',
   'meta.desc': 'Anes Jemini ndërton uebfaqe të shpejta, përvoja 3D, aplikacione rezervimi dhe panele biznesi. Zhvillues web dhe softueri me bazë në Kosovë.',
 
-  'nav.home': 'Ballina', 'nav.work': 'Punët', 'nav.services': 'Shërbimet', 'nav.process': 'Procesi', 'nav.contact': 'Kontakti',
+  'nav.home': 'Ballina', 'nav.work': 'Punët', 'nav.clients': 'Klientët', 'nav.services': 'Shërbimet', 'nav.process': 'Procesi', 'nav.contact': 'Kontakti',
   'nav.menu': 'Menu', 'nav.close': 'Mbyll', 'nav.sections': 'Seksionet', 'nav.homeAria': 'Anes Jemini, kthehu në fillim',
   'menu.write': 'Më shkruaj', 'menu.social': 'Rrjetet',
   'lang.group': 'Gjuha', 'lang.word': 'Shqip',
@@ -72,9 +77,7 @@ const sq = {
   'hero.title': ['Uebfaqe që punojnë.', 'Softuer që e drejton', 'biznesin.'],
   'hero.lead': 'Unë jam Anesi. Dizajnoj dhe ndërtoj uebfaqe të shpejta, përvoja 3D, aplikacione rezervimi dhe panelet pas tyre, nga skica e parë deri te dita e lansimit e më tej.',
   'hero.cta1': 'Shiko punët e mia', 'hero.cta2': 'Më shkruaj',
-  'mode.group': 'Ndriçimi', 'mode.day': 'Ditë', 'mode.sunset': 'Perëndim', 'mode.night': 'Natë',
-  'stage.aria': 'Një version 3D i Anesit duke punuar në tavolinë. Klikoje për ta përshëndetur.',
-  'stage.me': 'Ky jam unë,', 'stage.hint': 'Më kliko për një përshëndetje',
+  'stage.me': 'Ky jam unë,',
   'status.type': 'duke rregulluar edhe një gabim.', 'status.sip': 'duke mbushur bateritë. Kafeja ndihmon.', 'status.stretch': 'duke bërë pak shtrirje.',
   'status.think': 'duke e menduar mirë.', 'status.wave': 'duke të përshëndetur!',
   'status.open': 'I hapur për projekte të reja', 'time.kosovo': 'Kosovë', 'hero.scroll': 'Shko te punët e mia',
@@ -82,10 +85,16 @@ const sq = {
   'marquee': ['Uebfaqe', 'Përvoja 3D', 'Aplikacione web', 'Panele', 'Sisteme rezervimi', 'Automatizim'],
 
   'work.title': 'Projekte reale,<br>live për biznese reale.',
-  'work.sub': 'Rrotullo unazën ose zgjidh një projekt. Secili hapet në laptop.',
-  'work.canvas': 'Projektet rreth një laptopi. Tërhiqe për ta rrotulluar unazën, kliko një projekt për ta hapur.',
-  'work.visit': 'Vizito faqen', 'work.private': 'Mjet privat për klientin', 'work.soon': 'Së shpejti online',
+  'work.sub': 'Kalojnë vetë njëri pas tjetrit. Tërhiqe shiritin ose zgjidh një dhe hapet në laptop.',
+  'work.canvas': 'Një laptop mbi një shirit projektesh që lëviz djathtas. Tërhiqe shiritin, kliko një projekt për ta hapur, kliko ekranin për ta parë videon.',
+  'work.visit': 'Vizito faqen', 'work.watch': 'Shiko videon', 'work.private': 'Mjet privat për klientin', 'work.soon': 'Së shpejti online',
+  'work.live': 'Live, në përdorim çdo ditë', 'work.pause': 'Ndalo', 'work.play': 'Luaj',
   'work.prev': 'Projekti i mëparshëm', 'work.next': 'Projekti tjetër', 'work.dots': 'Projektet', 'work.of': 'nga',
+  'player.close': 'Mbyll videon',
+
+  'clients.title': 'Markat për të cilat<br>kam punuar.',
+  'clients.sub': 'Çdo logo këtu punon me diçka që e kam bërë unë. Kliko një për ta parë punën.',
+  'clients.aria': 'Logot e klientëve', 'clients.soon': 'së shpejti',
 
   'services.title': 'Një zhvillues,<br>nga fillimi në fund.',
   'services.sub': 'Flet drejtpërdrejt me mua. E planifikojmë bashkë, e ndërtoj çdo pjesë vetë dhe e testoj në telefona të vërtetë para se të dalë live.',
@@ -110,10 +119,11 @@ const sq = {
   'contact.note': 'Zakonisht përgjigjem brenda një dite.',
   'contact.time': 'Ora lokale', 'contact.inKosovo': 'në Kosovë', 'contact.status': 'Statusi', 'contact.top': 'Kthehu lart',
 
-  'say.desk': 'Tung, jam Anesi 👋', 'say.present': 'Këto janë live. Zgjidh një!', 'say.think': 'Me këto ndërtoj.',
+  'say.desk': 'Tung, jam Anesi 👋', 'say.present': 'Këto janë live. Zgjidh një!', 'say.orbit': 'Klientë realë, punë reale.', 'say.think': 'Me këto ndërtoj.',
   'say.walk': 'Ta kalojmë hap pas hapi.', 'say.wave': 'Radha jote. Më shkruaj!', 'say.hi': 'Tung! 👋',
 
-  'cursor.hi': 'Përshëndet', 'cursor.drag': 'Rrotullo', 'cursor.open': 'Hape', 'cursor.copy': 'Kopjo', 'cursor.walk': 'Ec këtu',
+  'cursor.hi': 'Përshëndet', 'cursor.drag': 'Tërhiq', 'cursor.open': 'Hape', 'cursor.copy': 'Kopjo', 'cursor.walk': 'Ec këtu',
+  'cursor.view': 'Shiko', 'cursor.watch': 'Shiko', 'cursor.visit': 'Vizito', 'cursor.logo': 'Shiko',
 };
 
 const dict = { en, sq };
