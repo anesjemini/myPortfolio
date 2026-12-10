@@ -98,6 +98,7 @@ void main() {
 const hex = (h) => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 
 export function initTerrain(canvas, { reduced = false } = {}) {
+  const touch = matchMedia('(pointer: coarse)').matches;
   const stub = { setScroll() {}, setVelocity() {}, setZone() {}, ripple() {}, setBody() {}, intro() {} };
   const opts = { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' };
   let gl = canvas.getContext('webgl2', opts);
@@ -133,7 +134,7 @@ export function initTerrain(canvas, { reduced = false } = {}) {
   for (const n of ['uRes', 'uDpr', 'uTime', 'uClock', 'uScroll', 'uMouseOn', 'uSeed', 'uIntro', 'uDensity', 'uMouse', 'uTrail', 'uBody', 'uRip', 'uTop', 'uBot', 'uLine', 'uHi']) u[n] = gl.getUniformLocation(prog, n);
   gl.uniform3fv(u.uTop, hex(0x0a1122));
   gl.uniform3fv(u.uBot, hex(0x04060c));
-  gl.uniform3fv(u.uLine, hex(0x8c9ab4));
+  gl.uniform3fv(u.uLine, hex(touch ? 0x56617a : 0x8c9ab4));
   gl.uniform3fv(u.uHi, hex(0xe6ecf8));
 
   // ---------- state ----------
@@ -149,12 +150,12 @@ export function initTerrain(canvas, { reduced = false } = {}) {
 
   function resize() {
     W = canvas.clientWidth || innerWidth; H = canvas.clientHeight || innerHeight;
-    dpr = Math.min(devicePixelRatio || 1, 1.5) * st.quality;
+    dpr = Math.min(devicePixelRatio || 1, touch ? 1 : 1.25) * st.quality;
     canvas.width = Math.max(1, Math.round(W * dpr)); canvas.height = Math.max(1, Math.round(H * dpr));
     gl.viewport(0, 0, canvas.width, canvas.height);
     if (reduced) draw();
   }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', () => { if (!touch || canvas.clientWidth !== W) resize(); }); resize();
 
   if (!reduced) {
     addEventListener('pointermove', (e) => {
@@ -183,11 +184,13 @@ export function initTerrain(canvas, { reduced = false } = {}) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  let last = performance.now();
+  let last = performance.now(), drawn = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden) { last = now; return; }
-    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.05); last = now; // rAF time can precede setup time
+    if (now - drawn < (touch ? 48 : Math.abs(st.vel) > 2 || st.on > 0.05 ? 24 : 40)) return;
+    drawn = now;
+    const dt = Math.min(Math.max((now - last) / 1000, 0), 0.08); last = now; // rAF time can precede setup time
     if (reduced) return;
     st.clock += dt;
     st.flow += dt * (1 + Math.min(Math.abs(st.vel) / 14, 3));
@@ -203,13 +206,7 @@ export function initTerrain(canvas, { reduced = false } = {}) {
       st.intro = st.introFrom + (1 - st.introFrom) * (1 - Math.pow(1 - x, 3));
       if (x >= 1) st.introT = -1;
     }
-    // weak GPU: draw only every few frames first, then lower the resolution
-    frame.n = (frame.n || 0) + 1;
-    if (!st.half || frame.n % (Math.abs(st.vel) > 2 ? 2 : 4) === 1) draw();
-    // keep it smooth on weak GPUs: lower the resolution if frames run long
-    st.ema += ((now - (frame.prev || now)) - st.ema) * 0.05; frame.prev = now;
-    if (st.ema > 19 && st.quality > 0.65) { if (++st.slow > 40 && !st.half) { st.half = true; st.slow = 0; } else if (st.slow > 40) { st.quality = Math.max(0.65, st.quality * 0.85); st.slow = 0; resize(); } }
-    else st.slow = Math.max(0, st.slow - 1);
+    draw();
   }
   requestAnimationFrame(frame);
 

@@ -155,13 +155,13 @@ function screenMaterial() {
 }
 
 /**
- * @param {{ legends?: boolean, shadows?: boolean, screen?: boolean, color?: number }} opts
+ * @param {{ legends?: boolean, shadows?: boolean, screen?: boolean, color?: number, lite?: boolean }} opts
  */
-export function createLaptop({ legends = true, shadows = false, screen = true, color = 0xc5cad2 } = {}) {
+export function createLaptop({ legends = true, shadows = false, screen = true, color = 0xc5cad2, lite = false } = {}) {
   const { W, D, TB, TL, FH, SW, SH, TOP } = LAP;
   const mats = {
-    alu: new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness: 0.36 }),
-    pad: new THREE.MeshPhysicalMaterial({ color: new THREE.Color(color).multiplyScalar(0.95), metalness: 0.6, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    alu: new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: 0.36 }),
+    pad: new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.95), metalness: 0.6, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
     well: new THREE.MeshStandardMaterial({ color: 0x040507, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
     key: new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: 0.72, envMapIntensity: 0.55 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x08090b, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
@@ -170,6 +170,7 @@ export function createLaptop({ legends = true, shadows = false, screen = true, c
     // layers that sit on another surface win the depth test by offset, not by a hair of distance
     top: new THREE.MeshPhysicalMaterial({ color: 0x010102, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.7, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }),
   };
+  if (lite) for (const k in mats) mats[k] = new THREE.MeshLambertMaterial({ color: k === 'alu' ? 0x8d94a2 : mats[k].color, polygonOffset: mats[k].polygonOffset, polygonOffsetFactor: mats[k].polygonOffsetFactor, polygonOffsetUnits: mats[k].polygonOffsetUnits });
   const meshes = [];
   const mesh = (geo, mat, parent) => { const m = new THREE.Mesh(geo, mat); parent.add(m); meshes.push(m); return m; };
 

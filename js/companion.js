@@ -5,13 +5,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { createLaptop } from './laptop.js';
 
 /*
-  The scroll companion. One fixed full-screen canvas holds Anes's avatar and, beside the hero
-  text, his standing desk with a laptop. Every section has a "slot" element ([data-slot]); he
-  stands in the slot of the section in view and jumps to the next one while the visitor scrolls.
+  The scroll companion. He sits at his desk in the hero. Every section has a "slot" element
+  ([data-slot]) where he belongs; while none is on screen he rides a hoverboard down the side of
+  the window, leaning with the scroll and spinning on a hard flick, then hops off at the next one.
+  Moves between board and slot are timed, not scrubbed, so they look right at any scroll speed.
+  The canvas only covers the area around him. While he is in a slot it is placed in the page
+  (position: absolute), so it scrolls natively and never lags behind the content.
   The GLB has no animation clips: every pose is solved in code (spine aim + two-bone IK).
-  He drops in on load, opens the laptop and types, sips coffee, stretches, and looks up from the
-  screen when the cursor comes close. His feet and landings are reported to the page so the
-  background map can ring and ripple under him.
 */
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -22,29 +22,32 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 const ease = (t) => t * t * (3 - 2 * t);
 
 // hero framing: the desk seen from the front-right and a little from above
-const DESK_YAW = -0.5;
-const DESK_PITCH = 0.15;
-const DESK_LOOK = V(0.02, 0.9, 0.26); // desk-space point placed at the middle of the hero slot
-const DESK_VIEW_H = 2.08;             // desk units across the slot's height
-const DESK_MIN_ASPECT = 0.74;         // narrower slots shrink the scene so nothing is cut off
-const TOP_Y = 1.04;                   // standing desk height, metres
+const DESK_YAW = -0.72;
+const DESK_PITCH = 0.17;
+const DESK_LOOK = V(0.0, 0.69, 0.2);  // desk-space point placed at the middle of the hero slot
+const DESK_VIEW_H = 1.62;             // desk units across the slot's height
+const DESK_MIN_ASPECT = 0.98;         // narrower slots shrink the scene so nothing is cut off
+const TOP_Y = 0.745;                  // desk height, metres
+const SEAT_Y = 0.46;
 const INTRO = 1.05;                   // seconds of the drop in
 const LID_OPEN = 1.9;
 
 export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction, onWalk, onWave, onLand, onTouchdown, onFrame, onHoverAvatar }) {
+  const touch = matchMedia('(pointer: coarse)').matches;
   const isSmall = matchMedia('(max-width: 720px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isSmall ? 1.5 : 1.6));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isSmall ? 2 : 1.5));
   renderer.debug.checkShaderErrors = false; // lets the GPU compile in parallel
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.5;
+  if (!touch) { // phones do without reflections: he is small there, and it halves the loading time
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.5;
+  }
 
   // A long, narrow camera: little perspective, so a pixel position maps cleanly onto the z=0 plane.
   const FOV = 18, CAM_D = 20;
@@ -54,8 +57,8 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
   const toWorld = (px, py, out = V()) => out.set((px - W / 2) * wpp, (H / 2 - py) * wpp, 0);
 
   // ---------- light: cool key from the front-right, blue rim from behind, night fill ----------
-  const hemi = new THREE.HemisphereLight(0xbfcbe8, 0x06080f, 0.62);
-  const sun = new THREE.DirectionalLight(0xf2f5ff, 2.6);
+  const hemi = new THREE.HemisphereLight(0xbfcbe8, touch ? 0x55628a : 0x06080f, touch ? 2.1 : 0.62);
+  const sun = new THREE.DirectionalLight(0xf2f5ff, touch ? 2.1 : 2.6);
   sun.castShadow = true;
   sun.shadow.mapSize.set(isSmall ? 512 : 1024, isSmall ? 512 : 1024);
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
@@ -67,7 +70,7 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
   // ---------- the desk (lives in the hero slot, scrolls with the page) ----------
   const desk = new THREE.Group(); scene.add(desk);
   desk.rotation.set(DESK_PITCH, DESK_YAW, 0, 'XYZ');
-  const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o });
+  const mat = (color, o = {}) => (touch ? new THREE.MeshLambertMaterial({ color }) : new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0, ...o }));
   const add = (mesh, x, y, z, parent = desk) => { mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; parent.add(mesh); return mesh; };
   const box = (w, h, d, r, m) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, r), m);
 
@@ -79,26 +82,32 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
   const topMat = mat(0x8b93a1, { roughness: 0.48 });
   const steel = mat(0x262a33, { roughness: 0.34, metalness: 0.75 });
   add(box(DW, TH, DD, 0.008, topMat), 0, TOP_Y - TH / 2, DZ);
-  const upH = TOP_Y - TH - 0.022 - 0.5;
-  for (const sx of [-1, 1]) {
-    const x = sx * 0.46;
-    add(box(0.075, 0.03, 0.6, 0.008, steel), x, 0.015, DZ);           // foot
-    add(box(0.072, 0.52, 0.052, 0.006, steel), x, 0.03 + 0.26, DZ);   // outer column
-    add(box(0.06, upH, 0.042, 0.005, steel), x, 0.5 + upH / 2, DZ);   // inner column
-    add(box(0.05, 0.022, 0.52, 0.005, steel), x, TOP_Y - TH - 0.011, DZ); // arm under the top
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = add(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.011, TOP_Y - TH, 12), steel), sx * 0.52, (TOP_Y - TH) / 2, DZ + sz * 0.25);
+    leg.rotation.set(sz * -0.05, 0, sx * 0.05);
   }
-  add(box(0.86, 0.045, 0.03, 0.005, steel), 0, TOP_Y - TH - 0.05, DZ + 0.1); // cross beam
+  // office chair: seat, curved back, post and a five-star base
+  const cloth = mat(0x2c3548, { roughness: 0.92 });
+  add(box(0.47, 0.07, 0.45, 0.03, cloth), 0, SEAT_Y - 0.035, -0.03);
+  const back = add(box(0.43, 0.5, 0.05, 0.024, cloth), 0, SEAT_Y + 0.36, -0.29); back.rotation.x = -0.12;
+  add(box(0.05, 0.3, 0.025, 0.008, steel), 0, SEAT_Y + 0.06, -0.3);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.03, SEAT_Y - 0.13, 14), steel), 0, (SEAT_Y + 0.01) / 2, -0.03);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.3;
+    const arm = add(box(0.27, 0.024, 0.035, 0.008, steel), Math.cos(a) * 0.135, 0.065, -0.03 + Math.sin(a) * 0.135); arm.rotation.y = -a;
+    add(new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 8), steel), Math.cos(a) * 0.26, 0.026, -0.03 + Math.sin(a) * 0.26);
+  }
 
   // the laptop faces him; the camera sees the back of the lid and its lit monogram
-  const lap = createLaptop({ legends: false, shadows: true, screen: false });
+  const lap = createLaptop({ legends: false, shadows: true, screen: false, lite: touch });
   lap.group.rotation.y = Math.PI;
   lap.group.position.set(0, TOP_Y, 0.345);
   desk.add(lap.group);
   const screenCol = new THREE.Color(0x2b3d63), screenOff = new THREE.Color(0x05070c);
   const screenLight = new THREE.PointLight(0xaabdff, 0, 1, 2);
-  screenLight.position.set(0, 1.2, 0.26); desk.add(screenLight);
+  scene.add(screenLight); // not in the desk group: hiding a light recompiles every material
 
-  const mugHome = V(-0.37, TOP_Y, 0.37);
+  const mugHome = V(-0.36, TOP_Y, 0.36);
   const mug = new THREE.Group(); mug.position.copy(mugHome); desk.add(mug);
   const ceramic = mat(0xe3e6ec, { roughness: 0.32 });
   add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.095, 28), ceramic), 0, 0.0475, 0, mug);
@@ -179,12 +188,25 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
 
   // ---------- avatar ----------
   const rig = new THREE.Group(); rig.visible = false; scene.add(rig);
+  const board = new THREE.Group(); board.visible = false; rig.add(board);
+  add(box(0.98, 0.034, 0.25, 0.016, mat(0xd6dbe6, { roughness: 0.3, metalness: 0.35 })), 0, -0.02, 0.02, board);
+  add(box(0.5, 0.006, 0.17, 0.003, mat(0x1a2133, { roughness: 0.8 })), 0, 0, 0.02, board);
+  const jet = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.42), new THREE.MeshBasicMaterial({ map: softTex('rgba(142,170,255,.95)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  jet.position.set(0, -0.1, 0); board.add(jet);
   const B = {}, rest = new Map(), len = {};
-  let avatar = null, compiled = false, ema = 0.016, slow = 0, lastRaf = performance.now(), tickN = 0, pr = renderer.getPixelRatio();
+  let avatar = null, compiled = false, ema = 0.016, slow = 0, lastRaf = performance.now() , tickN = 0, pr = renderer.getPixelRatio();
   new GLTFLoader().load('assets/avatar.glb', (gltf) => {
     avatar = gltf.scene;
     avatar.traverse((o) => {
-      if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; }
+      if (o.isMesh && touch) { const m = o.material; o.material = new THREE.MeshLambertMaterial({ map: m.map, color: m.color, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side, opacity: m.opacity, depthWrite: m.depthWrite }); }
+      if (o.isMesh && touch) {
+        // dark cloth on a dark page: lift it a little and draw a cool rim around his outline
+        if (/look|shoes/.test(o.name)) o.material.emissive.set(0x1f2738);
+        o.material.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(0.17, 0.22, 0.38) * pow(1.0 - clamp(abs(dot(normalize(vNormal), normalize(vViewPosition))), 0.0, 1.0), 2.2);\n#include <opaque_fragment>');
+        };
+      }
+      if (o.isMesh) { o.castShadow = true; o.receiveShadow = !touch; o.frustumCulled = false; }
       if (o.isBone) { B[o.name] = o; rest.set(o, o.quaternion.clone()); }
     });
     rig.add(avatar); rig.updateMatrixWorld(true);
@@ -205,13 +227,11 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     const dq = _q1.setFromUnitVectors(cur, _v4.copy(dir).normalize());
     dq.multiply(bone.getWorldQuaternion(_q2));
     bone.quaternion.copy(bone.parent.getWorldQuaternion(_q3).invert().multiply(dq));
-    bone.updateMatrixWorld(true);
   }
   function rotWorld(bone, axis, angle) {
     const dq = _q1.setFromAxisAngle(axis, angle);
     dq.multiply(bone.getWorldQuaternion(_q2));
     bone.quaternion.copy(bone.parent.getWorldQuaternion(_q3).invert().multiply(dq));
-    bone.updateMatrixWorld(true);
   }
   function ik(upper, lower, end, target, pole, [a, b]) {
     const S = upper.getWorldPosition(V());
@@ -245,21 +265,23 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
   const st = {
     action: 'type', actionT: 0, nextIdle: 6 + Math.random() * 4, mugInHand: false,
     waveT: 0, pointT: 0, arriveT: 0, dominant: null, walkPhase: 0, walkX: null, walkYaw: 0.25, walkSpeed: 0,
-    intro: -1, shown: false, air: false, near: 0, headScr: null, lid: 0.1,
+    intro: -1, shown: false, near: 0, headScr: null, lid: 0.1,
+    prog: -1, sv: 0, spin: 1, spinDir: 1, rest: 0,
   };
   const DUR = { sip: 3.8, stretch: 2.8, think: 3.4, wave: 2.6 };
   function setAction(a) { if (st.action === a) return; st.action = a; st.actionT = 0; onAction?.(a); }
 
   const headLocal = () => (B.Head ? rig.worldToLocal(B.Head.getWorldPosition(V())) : V(0, 1.6, 0.05));
 
-  // standing at the desk, hands on the keyboard; he looks up when the cursor comes near
+  // sitting at the desk, hands on the keyboard; he looks up when the cursor comes near
   function poseDesk(t) {
     const p = mk();
     const n = st.near;
-    Object.assign(p, { lean: 0.12 - n * 0.05, upL: 0.12, upR: 0.12, pitch: 0.36 * (1 - n), look: 0.08 + 0.72 * n, side: Math.sin(t * 0.5) * 0.008 });
-    p.L.set(0.092, 1.075, 0.305); p.R.set(-0.092, 1.075, 0.305);
-    p.poleL.set(1, -0.55, -0.6); p.poleR.set(-1, -0.55, -0.6);
-    p.fL.set(0.12, 0.09, 0.04); p.fR.set(-0.11, 0.09, -0.01);
+    Object.assign(p, { hipsY: SEAT_Y + 0.105, hipsZ: -0.02, lean: 0.16 - n * 0.08, upL: 0.05, upR: 0.05, pitch: 0.3 * (1 - n), look: 0.1 + 0.7 * n, side: Math.sin(t * 0.5) * 0.01 });
+    p.L.set(0.1, TOP_Y + 0.04, 0.32); p.R.set(-0.1, TOP_Y + 0.04, 0.32);
+    p.poleL.set(1, -0.7, -0.4); p.poleR.set(-1, -0.7, -0.4);
+    p.fL.set(0.13, 0.1, 0.44); p.fR.set(-0.14, 0.1, 0.36); p.knee.set(0, 0.3, 1);
+    p.toeL.set(0.05, -0.38, 1); p.toeR.set(-0.05, -0.38, 1);
     const typing = (ph) => V(Math.sin(t * 2.7 + ph) * 0.018, Math.max(0, Math.sin(t * 15 + ph)) * 0.009, Math.sin(t * 1.9 + ph) * 0.01);
     const a = st.actionT, head = headLocal();
     switch (st.action) {
@@ -277,12 +299,12 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
       }
       case 'stretch':
         if (a < 2.1) {
-          p.L.set(0.26, 1.98, -0.04); p.R.set(-0.26, 1.98, -0.04); p.poleL.set(1, 0, -0.4); p.poleR.set(-1, 0, -0.4);
+          p.L.set(0.27, 1.75, -0.05); p.R.set(-0.27, 1.75, -0.05); p.poleL.set(1, 0, -0.4); p.poleR.set(-1, 0, -0.4);
           p.lean = -0.08; p.pitch = -0.3; p.look = 0; p.upL = p.upR = 1;
         }
         break;
       case 'think':
-        p.R.copy(head).add(V(-0.02, -0.16, 0.1)); p.poleR.set(-0.4, -1, 0.3); p.L.set(0.17, 1.07, 0.27);
+        p.R.copy(head).add(V(-0.02, -0.16, 0.1)); p.poleR.set(-0.4, -1, 0.3); p.L.set(0.17, TOP_Y + 0.03, 0.3);
         p.lean = 0.05; p.pitch = 0; p.yaw = 0.25; p.look = Math.max(0.2, p.look); p.upR = 1;
         break;
     }
@@ -315,11 +337,31 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     p.upL = p.upR = 0.6; p.look = 0.85; p.pitch = 0.04;
     return p;
   }
-  function poseThink(t) {
-    const p = poseStand(t);
-    p.R.set(-0.02, 1.5, 0.12); p.poleR.set(-0.5, -1, 0.15); p.upR = 1;
-    p.L.set(-0.08, 1.15, 0.17); p.poleL.set(0.6, -1, 0); p.upL = 0.2;
-    p.pitch = 0.1 + Math.sin(t * 0.7) * 0.05; p.yaw = -0.2 + Math.sin(t * 0.5) * 0.15; p.look = 0.35; p.lean = 0.04;
+  // sitting on an edge of the page (y = 0 is the edge), legs swinging over it
+  function poseSit(t, kind) {
+    const p = mk(), sw = Math.sin(t * 1.7), sw2 = Math.sin(t * 1.7 + 2.4);
+    Object.assign(p, { hipsY: 0.1, hipsZ: -0.06, lean: 0.03, look: 0.9, pitch: 0.02, upL: 0.2, upR: 0.2, side: Math.sin(t * 0.8) * 0.02 });
+    p.fL.set(0.12, -0.36, 0.4 + sw * 0.09); p.fR.set(-0.12, -0.36, 0.4 + sw2 * 0.09); p.knee.set(0, 0.6, 1);
+    p.toeL.set(0.1, -0.45, 1); p.toeR.set(-0.1, -0.45, 1);
+    p.L.set(0.3, 0.05, 0.0); p.R.set(-0.3, 0.05, 0.0); p.poleL.set(1, 0, -0.7); p.poleR.set(-1, 0, -0.7);
+    if (kind === 'think') {
+      p.R.set(-0.05, 0.6, 0.16); p.poleR.set(-0.5, -1, 0.2); p.upR = 1;
+      p.L.set(0.0, 0.26, 0.24); p.poleL.set(0.8, -0.6, 0); p.lean = 0.14; p.yaw = Math.sin(t * 0.5) * 0.2; p.look = 0.5;
+    } else if (kind === 'present' && ((t - st.arriveT) % 6 < 3.4 || st.pointT > 0)) {
+      p.L.set(0.36, 0.16, 0.36); p.poleL.set(1, -0.2, -0.3); p.lean = 0.12; p.pitch = 0.3; p.look = 0.3; // points down at the screen
+    } else if (kind === 'wave' && (t - st.arriveT + 0.2) % 5.5 < 2.8) {
+      p.R.set(-0.42 + Math.sin(t * 10) * 0.07, 0.86, 0.14); p.poleR.set(-1, -1, 0); p.upR = 1;
+    }
+    return p;
+  }
+  // riding the board: knees give, arms balance against the scroll
+  function poseSurf(t) {
+    const p = mk(), v = st.sv, q = Math.abs(v);
+    Object.assign(p, { hipsY: 0.85 - q * 0.13 + Math.sin(t * 2.2) * 0.012, lean: 0.12 + q * 0.1, side: -v * 0.16, look: 0.9, upL: 0.8, upR: 0.8, pitch: 0.05 + v * 0.3 });
+    p.fL.set(0.25, 0.09, 0.03); p.fR.set(-0.25, 0.09, 0.03); p.toeL.set(0.5, -0.5, 1); p.toeR.set(-0.5, -0.5, 1); p.knee.set(0, 0.1, 1);
+    const w = Math.sin(t * 3.1) * 0.035;
+    p.L.set(0.5, 1.08 + v * 0.32 + w + q * 0.1, 0.16); p.R.set(-0.5, 1.08 - v * 0.32 - w + q * 0.1, 0.16);
+    p.poleL.set(0.4, -1, -0.4); p.poleR.set(-0.4, -1, -0.4);
     return p;
   }
   function poseWalk(t) {
@@ -332,17 +374,6 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     p.lean = 0.06 * w; p.look = 0.7 * (1 - w) + 0.15; p.pitch = 0.05;
     return p;
   }
-  function poseWaveSpot(t) {
-    const p = poseStand(t);
-    const c = (t - st.arriveT + 0.3) % 6.5;
-    if (c < 2.6) {
-      p.R.set(-0.42 + Math.sin(t * 10) * 0.07, 1.74, 0.16); p.poleR.set(-1, -1, 0); p.upR = 1;
-    } else {
-      p.R.set(-0.2, 1.08, 0.18); p.poleR.set(-1, -0.5, -0.4);
-    }
-    p.yaw = -0.3; p.look = 1;
-    return p;
-  }
   function poseJump() {
     const p = mk();
     Object.assign(p, { hipsY: 0.86, lean: -0.04, upL: 1, upR: 1, pitch: -0.15, look: 0.3 });
@@ -350,62 +381,85 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     p.L.set(0.42, 1.75, 0.08); p.R.set(-0.42, 1.75, 0.08); p.poleL.set(1, 0, -0.3); p.poleR.set(-1, 0, -0.3);
     return p;
   }
-  const POSE = { desk: poseDesk, present: posePresent, orbit: poseOrbit, think: poseThink, walk: poseWalk, wave: poseWaveSpot };
-  const YAW = { present: 0.38, orbit: 0, think: -0.32, wave: -0.28 };
+  const POSE = { desk: poseDesk, present: posePresent, orbit: poseOrbit, walk: poseWalk };
+  const YAW = { present: 0.38, orbit: 0, think: -0.4, wave: -0.35 };
 
   // ---------- slots ----------
-  const slotEls = [...document.querySelectorAll('[data-slot]')];
-  const slots = slotEls.map((el) => ({ el, kind: el.dataset.slot, section: el.closest('section, footer') }));
+  // page rectangles are measured once (and when the layout changes), never per frame
+  const slots = [...document.querySelectorAll('[data-slot]')].map((el) => ({ el, kind: el.dataset.slot, x: 0, y: 0, w: 0, h: 0, sit: false }));
+  const hero = slots.find((s) => s.kind === 'desk');
+  let docH = 1, measureQ = 0, maxU = 100;
+  function measure() {
+    measureQ = 0;
+    const sy = scrollY; docH = document.documentElement.scrollHeight;
+    maxU = 0;
+    slots.forEach((s) => {
+      const r = s.el.getBoundingClientRect();
+      s.x = r.left; s.y = r.top + sy; s.w = r.width; s.h = r.height;
+      s.sit = s.kind === 'think' || s.kind === 'wave' || (s.kind === 'present' && W < 1100);
+      if (s.kind !== 'desk') maxU = Math.max(maxU, s.h / (s.sit ? 1.02 : 1.85));
+    });
+  }
+  const queueMeasure = () => { if (!measureQ) measureQ = requestAnimationFrame(measure); };
 
   const deskXf = { pos: V(), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(DESK_PITCH, DESK_YAW, 0, 'XYZ')), scale: 1 };
-  function layoutDesk() {
-    const r = heroSlot.getBoundingClientRect();
-    const aspect = r.width / Math.max(1, r.height);
-    let s = (r.height * wpp) / DESK_VIEW_H;
+  function layoutDesk(sy) {
+    let s = (hero.h * wpp) / DESK_VIEW_H;
+    const aspect = hero.w / Math.max(1, hero.h);
     if (aspect < DESK_MIN_ASPECT) s *= aspect / DESK_MIN_ASPECT;
-    const center = toWorld(r.left + r.width / 2, r.top + r.height / 2);
     deskXf.scale = s;
-    deskXf.pos.copy(center).sub(_v1.copy(DESK_LOOK).applyQuaternion(deskXf.quat).multiplyScalar(s));
+    toWorld(hero.x + hero.w / 2, hero.y - sy + hero.h / 2, deskXf.pos).sub(_v1.copy(DESK_LOOK).applyQuaternion(deskXf.quat).multiplyScalar(s));
     desk.position.copy(deskXf.pos); desk.quaternion.copy(deskXf.quat); desk.scale.setScalar(s);
   }
-  function slotXf(slot) {
+  const _e = new THREE.Euler();
+  function slotXf(slot, sy) {
     if (slot.kind === 'desk') return { pos: deskXf.pos.clone(), quat: deskXf.quat.clone(), scale: deskXf.scale };
-    const r = slot.el.getBoundingClientRect();
-    const scale = (r.height * wpp) / 1.85;
-    let px = r.left + r.width / 2, yaw = YAW[slot.kind] ?? 0;
+    const scale = (slot.h * wpp) / (slot.sit ? 1.02 : 1.85);
+    let px = slot.x + slot.w / 2, yaw = slot.sit && slot.kind === 'present' ? 0.3 : YAW[slot.kind] ?? 0;
     if (slot.kind === 'walk') {
-      const mid = r.top + r.height / 2;
-      const prog = smooth(0, 1, (H * 0.78 - mid) / (H * 0.56));
-      px = r.left + r.width * (0.05 + 0.9 * prog);
-      onWalk?.(prog);
+      const prog = smooth(0, 1, (H * 0.8 - (slot.y - sy + slot.h / 2)) / (H * 0.52));
+      px = slot.x + slot.w * (0.05 + 0.9 * prog);
+      if (Math.abs(prog - st.prog) > 0.0005) { st.prog = prog; onWalk?.(prog); }
       yaw = st.walkYaw;
     }
-    // sticky: keep him inside the screen while his section is still on it.
-    // On narrow screens he shrinks and steps to the right edge so he doesn't cover the text.
-    let sc2 = scale, hPx = r.height;
-    const stuck = clamp(((r.height + 64) - r.bottom) / 140, 0, 1) + clamp((r.bottom - (H - 12)) / 140, 0, 1);
-    if (W < 1025 && stuck > 0 && slot.kind !== 'walk') {
-      const a = Math.min(1, stuck);
-      sc2 = scale * (1 - 0.42 * a); hPx = r.height * (1 - 0.42 * a);
-      px += (W - hPx * 0.2 - 8 - px) * a;
+    return { pos: toWorld(px, slot.y - sy + slot.h), quat: new THREE.Quaternion().setFromEuler(_e.set(0, yaw, 0)), scale, px };
+  }
+  // the board's line: down the right side of the window, lower the further you have read
+  function railXf(sy, t) {
+    const size = clamp(W * 0.145, 104, 200) * clamp(H / 760, 0.7, 1.1);
+    const prog = clamp(sy / Math.max(1, docH - H), 0, 1);
+    const weave = Math.sin(sy * 0.0042) * clamp(W * 0.012, 3, 22);
+    const px = W - size * 0.34 - clamp(W * 0.012, 4, 24) + weave;
+    const py = H * (W < 900 ? 0.8 + 0.1 * prog : 0.46 + 0.36 * prog) + st.sv * H * 0.09 + Math.sin(t * 1.8) * 5;
+    const spin = st.spin < 1 ? ease(st.spin) * Math.PI * 2 * st.spinDir : 0;
+    return { pos: toWorld(px, py), quat: new THREE.Quaternion().setFromEuler(_e.set(0, -0.35 + spin, st.sv * 0.34 + Math.cos(sy * 0.0042) * 0.06, 'ZYX')), scale: (size * wpp) / 1.85, px };
+  }
+  // which slot is on screen? (hysteresis: easier to stay than to arrive)
+  function wanted(sy, cur) {
+    let best = null, bd = 1e9;
+    for (const s of slots) {
+      if (s.h < 20) continue;
+      const top = s.y - sy, bottom = top + s.h, stay = s === cur;
+      const legs = s.sit ? s.h * 0.35 : 0;
+      const lo = s.kind === 'desk' ? -s.h * 0.32 : stay ? -s.h * 0.3 : s.h * 0.02;
+      const hi = s.kind === 'desk' ? H + s.h * 0.4 : stay ? H + s.h * 0.3 : s.kind === 'wave' ? H : H - legs * 0.6;
+      if (top < lo || bottom > hi) continue;
+      const d = Math.abs((top + bottom) / 2 - H * 0.52) - (stay ? H * 0.2 : 0);
+      if (d < bd) { bd = d; best = s; }
     }
-    const lo = hPx + 64, hi = H - 12;
-    const bottom = lo < hi ? clamp(r.bottom, lo, hi) : r.bottom;
-    const pos = toWorld(px, bottom);
-    pos.y -= 0.02 * sc2;
-    return { pos, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), scale: sc2, px };
+    return best;
   }
 
   // ---------- input ----------
   const mouse = { x: -1, y: -1 };
   addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { mouse.x = e.clientX; mouse.y = e.clientY; } }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { mouse.x = mouse.y = -1; });
-  const screenOf = (v) => { const p = v.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; };
+  const screenOf = (v) => { const k = CAM_D / (CAM_D - v.z) / wpp; return { x: W / 2 + v.x * k, y: H / 2 - v.y * k }; };
   function hitAvatar(x, y) {
     if (!B.Head || !rig.visible) return false;
     const head = screenOf(B.Head.getWorldPosition(V())), feet = screenOf(rig.getWorldPosition(V()));
     const h = Math.abs(feet.y - head.y) * 1.15;
-    return y > head.y - h * 0.12 && y < feet.y && Math.abs(x - (head.x + feet.x) / 2) < h * 0.22;
+    return y > head.y - h * 0.12 && y < feet.y + h * 0.3 && Math.abs(x - (head.x + feet.x) / 2) < h * 0.22;
   }
   function wave() {
     if (atDesk) { if (!(st.action === 'sip' && st.mugInHand)) setAction('wave'); }
@@ -418,14 +472,13 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     if (hitAvatar(e.clientX, e.clientY)) wave();
   });
   let hovering = false;
-  addEventListener('pointermove', (e) => {
+  if (!touch) addEventListener('pointermove', (e) => {
     const on = !e.target.closest('a, button') && hitAvatar(e.clientX, e.clientY);
     if (on !== hovering) { hovering = on; document.body.classList.toggle('over-avatar', on); onHoverAvatar?.(on); }
   }, { passive: true });
 
   // ---------- lights follow what is on screen (crisp shadows at any scale) ----------
-  function placeLights(heroW) {
-    const atHero = heroW > 0.02;
+  function placeLights(atHero) {
     const focus = atHero ? desk.getWorldPosition(_v1) : rig.getWorldPosition(_v1);
     const fs = atHero ? deskXf.scale : rig.scale.x;
     sun.target.position.copy(focus);
@@ -433,22 +486,40 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     Object.assign(sun.shadow.camera, { left: -1.8 * fs, right: 1.8 * fs, top: 2.2 * fs, bottom: -1.4 * fs, near: 0.5 * fs, far: 16 * fs });
     sun.shadow.camera.updateProjectionMatrix();
     rim.position.copy(focus).addScaledVector(RIM_DIR, 8 * fs);
-    const s = deskXf.scale, on = smooth(0.4, 1.4, st.lid);
+    const s = deskXf.scale, on = atHero ? smooth(0.4, 1.4, st.lid) : 0;
+    screenLight.position.set(0, TOP_Y + 0.16, 0.26).multiplyScalar(s).applyQuaternion(deskXf.quat).add(deskXf.pos);
     screenLight.intensity = 0.9 * on * s * s; screenLight.distance = 0.95 * s;
   }
 
   // ---------- size ----------
   function resize() {
-    W = document.documentElement.clientWidth || innerWidth; H = innerHeight;
-    renderer.setSize(W, H, false);
-    camera.aspect = W / H; camera.updateProjectionMatrix();
+    const w = document.documentElement.clientWidth || innerWidth;
+    // a phone's address bar sliding away is not a resize
+    if (touch && w === W && Math.abs(innerHeight - H) < 140) return;
+    W = w; H = innerHeight;
+    camera.aspect = W / H;
     wpp = (2 * CAM_D * Math.tan(THREE.MathUtils.degToRad(FOV / 2))) / H;
+    queueMeasure();
   }
-  addEventListener('resize', resize); resize();
+  addEventListener('resize', resize); resize(); measure();
+  new ResizeObserver(queueMeasure).observe(document.body);
+
+  // the part of the window the canvas covers: just what is being drawn
+  const view = { x: 0, y: 0, w: 0, h: 0, fixed: null };
+  function frameView(cx, cy, w, h, planted, sy) {
+    w = Math.min(W, Math.ceil(w / 32) * 32); h = Math.min(H * 1.2, Math.ceil(h / 32) * 32) | 0;
+    if (w !== view.w || h !== view.h) { renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; view.w = w; view.h = h; }
+    let x = Math.round(clamp(cx - w / 2, 0, W - w)), y = cy - h / 2;
+    if (planted) y = Math.round(clamp(y + sy, 0, docH - h)) - sy; else y = Math.round(y);
+    camera.setViewOffset(W, H, x, y, w, h);
+    if (view.fixed !== !planted) { view.fixed = !planted; canvas.style.position = planted ? 'absolute' : 'fixed'; }
+    const ty = planted ? Math.round(y + sy) : y;
+    if (x !== view.x || ty !== view.y) { view.x = x; view.y = ty; canvas.style.transform = `translate3d(${x}px,${ty}px,0)`; }
+  }
 
   // ---------- loop ----------
   const P = mk(); const tmpPose = mk();
-  let atDesk = true, heroW = 1, lastPx = null;
+  let atDesk = true, cur = hero, u = 1, dir = 0, lastPx = null, lastSy = scrollY, flip = false;
   const clock = new THREE.Clock();
   const headPt = V(), headUp = V();
 
@@ -456,32 +527,40 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     requestAnimationFrame(frame);
     if (document.hidden) { clock.getDelta(); return; }
     const now = performance.now(), gap = (now - lastRaf) / 1000; lastRaf = now; tickN++;
-    if (!compiled) { clock.getDelta(); return; }
-    // beside the laptop scene a weak GPU draws him every second frame
-    if (pr <= 0.86 && st.dominant?.kind === 'present' && tickN % 2) return;
+    if (!compiled) { clock.getDelta(); lastSy = scrollY; return; }
+    const sy = scrollY, dsy = sy - lastSy;
+    // phones: 30 fps unless he is mid-hop (in a slot the canvas scrolls with the page by itself)
+    if (touch && tickN % 2 && (u === 1 || u === 0) && st.intro >= INTRO) return;
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    lastSy = sy;
+    const vNow = clamp(dsy / Math.max(dt, 0.008) / 2400, -1, 1);
+    st.sv += (vNow - st.sv) * (1 - Math.exp(-dt * (Math.abs(vNow) > Math.abs(st.sv) ? 9 : 3.2)));
     // weak GPU: step the resolution down until it runs smoothly
     ema += (Math.min(gap, 0.1) - ema) * 0.05;
-    if (ema > 0.021 && pr > 0.85) { if (++slow > 40) { slow = 0; pr = Math.max(0.85, pr * 0.88); renderer.setPixelRatio(pr); } } else slow = 0;
-    layoutDesk();
+    if (ema > 0.024 && pr > 0.9) { if (++slow > 50) { slow = 0; pr = Math.max(0.9, pr * 0.85); renderer.setPixelRatio(pr); pMat.uniforms.uPR.value = pr; } } else slow = 0;
+    layoutDesk(sy);
 
-    // where are we between which slots?
-    const sc = scrollY + H / 2, maxS = document.documentElement.scrollHeight - H / 2;
-    // a move is timed by its landing spot reaching the middle of the screen
-    const centers = slots.map((s) => {
-      const r = s.el.getBoundingClientRect();
-      return clamp(scrollY + r.top + r.height / 2, H / 2, maxS);
-    });
-    let i = 0;
-    while (i < slots.length - 2 && sc >= centers[i + 1]) i++;
-    const raw = clamp((sc - centers[i]) / Math.max(1, centers[i + 1] - centers[i]), 0, 1);
-    const tp = smooth(0.22, 0.78, raw);
-    const A = slots[i], Bs = slots[i + 1];
-
-    const dom = tp < 0.5 ? A : Bs;
-    if (dom !== st.dominant) { st.dominant = dom; st.arriveT = t + 0.35; }
-    atDesk = A.kind === 'desk' && tp < 0.01;
-    heroW = A.kind === 'desk' ? 1 - smooth(0, 0.5, tp) : 0;
+    // slot → board → next slot, on a clock of its own
+    if (st.intro >= INTRO) {
+      const want = wanted(sy, cur);
+      if (want !== cur && dir !== -1 && u > 0) { dir = -1; flip = cur.kind === 'desk'; }
+      else if (want === cur && dir === -1) dir = 1;
+      if (u === 0 && want) { cur = want; dir = 1; flip = cur.kind === 'orbit'; }
+      if (dir) {
+        u = clamp(u + (dir * dt) / (dir < 0 ? 0.62 : 0.78), 0, 1);
+        if (u === 1) {
+          dir = 0; st.arriveT = t;
+          if (cur.kind !== 'desk' && !cur.sit) land(slotXf(cur, sy).pos.add(V(0, 0.01, 0.05)), GROUND, slotXf(cur, sy).scale * 0.8);
+          onTouchdown?.({ x: cur.x + cur.w / 2, y: cur.y + cur.h - sy }, 0.9);
+        } else if (u === 0) dir = 0;
+      }
+      if (u < 0.3 && st.spin >= 1 && Math.abs(st.sv) > 0.8 && t - st.rest > 2.2) { st.spin = 0; st.spinDir = Math.sign(st.sv); st.rest = t; }
+    }
+    if (st.spin < 1) st.spin = Math.min(1, st.spin + dt / 0.75);
+    atDesk = cur.kind === 'desk' && u === 1;
+    const deskOn = hero.y + hero.h * 1.1 > sy; // any of the desk on screen
+    desk.visible = deskOn;
+    if (touch) renderer.shadowMap.autoUpdate = deskOn; // only the desk and floor show shadows there
 
     // the cursor close to his head makes him look up from the screen
     let near = 0;
@@ -504,26 +583,23 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     lap.screen.material.color.copy(screenOff).lerp(screenCol, smooth(0.6, 1.6, st.lid));
 
     // walking: phase advances with distance travelled on screen (scroll-driven legs)
-    const walkSlot = slots.find((s) => s.kind === 'walk');
-    const xfA = slotXf(A), xfB = slotXf(Bs);
-    if (walkSlot && (A === walkSlot || Bs === walkSlot)) {
-      const xf = A === walkSlot ? xfA : xfB;
+    const xfS = slotXf(cur, sy), xfR = railXf(sy, t);
+    if (cur.kind === 'walk') {
       if (lastPx !== null) {
-        const dx = xf.px - lastPx;
-        const speed = Math.abs(dx) / Math.max(dt, 0.001);
-        st.walkSpeed += (clamp(speed / 260, 0, 1) - st.walkSpeed) * (1 - Math.exp(-dt * 6));
-        st.walkPhase += (Math.abs(dx) / Math.max(1, xf.scale / wpp)) * 9;
-        const goalYaw = speed > 20 ? Math.sign(dx) * 1.25 : 0.25;
-        st.walkYaw += (goalYaw - st.walkYaw) * (1 - Math.exp(-dt * 5));
+        const dx = xfS.px - lastPx, speed = Math.abs(dx) / Math.max(dt, 0.001);
+        st.walkSpeed += (clamp(speed / (cur.h * 0.5), 0, 1) - st.walkSpeed) * (1 - Math.exp(-dt * 7));
+        st.walkPhase += (Math.abs(dx) / Math.max(1, xfS.scale / wpp)) * 8;
+        const goalYaw = speed > 12 ? Math.sign(dx) * 1.2 : 0.2;
+        st.walkYaw += (goalYaw - st.walkYaw) * (1 - Math.exp(-dt * 6));
       }
-      lastPx = xf.px;
-    } else { lastPx = null; st.walkSpeed *= 0.9; }
+      lastPx = xfS.px;
+    } else { lastPx = null; st.walkSpeed = 0; }
 
-    // blended rig transform + jump arc
-    const pos = V().lerpVectors(xfA.pos, xfB.pos, tp);
-    const dist = xfA.pos.distanceTo(xfB.pos);
-    const arc = Math.sin(tp * Math.PI);
-    pos.y += arc * Math.min(dist * 0.35, H * wpp * 0.18);
+    // blended rig transform + hop
+    const tp = ease(u), arc = Math.sin(tp * Math.PI);
+    const pos = V().lerpVectors(xfR.pos, xfS.pos, tp);
+    const scale = xfR.scale + (xfS.scale - xfR.scale) * tp;
+    pos.y += arc * scale * 0.55;
 
     // intro: drop from above the screen to the desk
     let introJ = 0;
@@ -541,22 +617,22 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     }
     rig.visible = st.intro >= 0 && !!avatar;
 
-    const quat = new THREE.Quaternion().slerpQuaternions(xfA.quat, xfB.quat, tp);
-    const scale = xfA.scale + (xfB.scale - xfA.scale) * tp;
+    const quat = new THREE.Quaternion().slerpQuaternions(xfR.quat, xfS.quat, tp);
+    const mid = pos.clone();
+    if (flip && u > 0 && u < 1) { // a somersault around his middle
+      const c = V(0, 0.85 * scale, 0), q = _q1.setFromAxisAngle(_v1.set(0, 0, 1), ease(u) * Math.PI * 2);
+      pos.add(c).sub(c.clone().applyQuaternion(q)); quat.premultiply(q);
+    }
     rig.position.copy(pos); rig.quaternion.copy(quat); rig.scale.setScalar(scale);
     rig.updateMatrixWorld(true);
 
-    // airborne → light trail; touchdown → rings and a ripple on the map
-    const flying = (arc > 0.12 && dist > 0.5) || introJ > 0.2;
-    if (flying && rig.visible) { pAcc += dt * 60; const n = pAcc | 0; pAcc -= n; if (n) emit(rig.position, scale, n); }
-    const airNow = arc > 0.3 && dist > 0.5;
-    if (airNow) st.air = true;
-    else if (st.air && arc < 0.04) {
-      st.air = false;
-      const ground = (tp < 0.5 ? A : Bs).kind;
-      if (ground !== 'desk') land(rig.position.clone().add(V(0, 0.01 * scale, 0.05 * scale)), GROUND, scale * 0.8);
-      onTouchdown?.(screenOf(rig.position), 1);
-    }
+    const bw = st.intro < INTRO ? 0 : 1 - smooth(0.08, 0.5, u); // the board folds away under the jump
+    board.visible = bw > 0.01; board.scale.setScalar(Math.max(0.01, bw));
+    jet.material.opacity = 0.5 + Math.abs(st.sv) * 0.5 + Math.sin(t * 9) * 0.06;
+
+    // in the air or going fast → light trail
+    const flying = arc > 0.2 || introJ > 0.2, fast = u === 0 && Math.abs(st.sv) > 0.3;
+    if ((flying || fast) && rig.visible) { pAcc += dt * (flying ? 50 : 34); const n = pAcc | 0; pAcc -= n; if (n) emit(rig.position, scale, n); }
     stepParticles(dt);
     rings.forEach((r) => {
       if (!r.visible) return;
@@ -569,21 +645,21 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     });
 
     // a soft shadow under him away from the desk
-    const standW = (A.kind === 'desk' ? smooth(0.3, 1, tp) : 1) * (1 - arc) * (rig.visible ? 1 : 0);
+    const standW = cur.kind === 'desk' || cur.sit ? 0 : smooth(0.8, 1, u);
     blob.position.copy(rig.position); blob.position.y += 0.01 * scale; blob.position.z += 0.1 * scale;
-    blob.scale.setScalar(scale * 0.75 * (1 - arc * 0.4));
+    blob.scale.setScalar(scale * 0.75);
     blob.material.opacity = standW * 0.8;
 
-    // pose target: A ↔ B, then tuck mid-jump, then wave overlay
+    // pose target: board ↔ slot, a tuck mid-hop, then the wave on top
     if (avatar) {
-      const pA = POSE[A.kind](t), pB = POSE[Bs.kind](t);
-      lerpPose(pA, pB, tp, tmpPose);
-      const jw = Math.max(Math.pow(arc, 1.3) * (dist > 0.5 ? 0.9 : 0), introJ);
+      const pS = cur.sit ? poseSit(t, cur.kind) : POSE[cur.kind](t);
+      lerpPose(poseSurf(t), pS, tp, tmpPose);
+      const jw = Math.max(Math.pow(arc, 1.4) * 0.85, introJ);
       if (jw > 0) lerpPose(tmpPose, poseJump(), jw, tmpPose);
       if (st.waveT > 0 && !atDesk) {
         const ww = smooth(0, 0.3, st.waveT) * smooth(0, 0.3, 2.6 - st.waveT);
         const wv = copyPose(tmpPose, mk());
-        wv.R.set(-0.42 + Math.sin(t * 10) * 0.07, 1.74, 0.16); wv.poleR.set(-1, -1, 0); wv.upR = 1; wv.look = 1;
+        wv.R.set(-0.42 + Math.sin(t * 10) * 0.07, tmpPose.hipsY + 0.79, 0.16); wv.poleR.set(-1, -1, 0); wv.upR = 1; wv.look = 1;
         lerpPose(tmpPose, wv, ww, tmpPose);
       }
       if (atDesk && st.action === 'wave') {
@@ -610,7 +686,15 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
       s.material.opacity = Math.sin(ph * Math.PI) * (st.mugInHand ? 0.12 : 0.42);
     });
 
-    placeLights(heroW);
+    placeLights(deskOn);
+    // canvas: the desk, or just him, or the whole window for the hop off the chair
+    if (atDesk && st.intro >= INTRO) { const U = deskXf.scale / wpp; frameView(hero.x + hero.w / 2, hero.y - sy + hero.h / 2, U * 2.5, U * 1.95, true, sy); }
+    else if (deskOn) frameView(W / 2, H / 2, W, H, false, sy);
+    else {
+      // one size for the rest of the page: reallocating the canvas mid-scroll stutters
+      const U = scale / wpp, c = screenOf(mid);
+      frameView(c.x, c.y - U * (cur.sit && u === 1 ? 0.35 : 0.85), maxU * 2.1, maxU * 2.45, u === 1, sy);
+    }
     renderer.render(scene, camera);
 
     // tell the page where his head and feet are (speech bubble, map rings)
@@ -619,8 +703,7 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
       st.headScr = screenOf(headPt);
       headUp.copy(headPt); headUp.y += 0.16 * scale;
       onFrame?.(screenOf(headUp), {
-        slot: dom.kind, air: flying || arc > 0.08,
-        settled: (tp < 0.02 || tp > 0.98) && st.intro >= INTRO,
+        slot: cur.kind, air: u < 1 || introJ > 0, settled: u === 1 && st.intro >= INTRO,
         feet: screenOf(rig.position), unit: scale / wpp,
       });
     }
@@ -631,7 +714,7 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
   function solve(t, dt) {
     for (const [bone, q] of rest) bone.quaternion.copy(q);
     B.Hips.position.set(B.Hips.userData.restX, P.hipsY, P.hipsZ);
-    rig.updateMatrixWorld(true);
+    // no updateMatrixWorld here: getWorldPosition refreshes exactly the chain it needs
     const rq = rig.getWorldQuaternion(new THREE.Quaternion());
     const s = rig.scale.x;
     const W3 = (v) => rig.localToWorld(v.clone());
@@ -645,10 +728,11 @@ export function initCompanion({ canvas, heroSlot, onProgress, onReady, onAction,
     aim(B.Neck, B.Head, D3(V(0, 1, Math.sin(L * 0.3))));
 
     // cursor look, in avatar space
-    let cy = 0, cp = 0;
+    // without a cursor he looks at you, and down the page when you scroll
+    const rigYaw = _e.setFromQuaternion(rq, 'YXZ').y;
+    let cy = clamp(-rigYaw * 0.75, -0.9, 0.9), cp = st.sv * 0.35;
     if (mouse.x >= 0) {
       const hp = screenOf(B.Head.getWorldPosition(V()));
-      const rigYaw = new THREE.Euler().setFromQuaternion(rq, 'YXZ').y;
       cy = clamp(Math.atan2(mouse.x - hp.x, 700) - rigYaw, -1.0, 1.0);
       cp = clamp(Math.atan2(mouse.y - hp.y, 700), -0.35, 0.45);
     }

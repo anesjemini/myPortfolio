@@ -12,8 +12,8 @@ const en = {
   'lang.group': 'Language', 'lang.word': 'English',
 
   'hero.kicker': 'Web & software developer in Kosovo',
-  'hero.title': ['Websites that work.', 'Software that runs', 'the business.'],
-  'hero.lead': "I'm Anes. I design and build fast websites, 3D experiences, booking apps and the dashboards behind them, from the first sketch to launch day and after.",
+  'hero.title': ['I build websites', 'and the systems', 'behind them.'],
+  'hero.lead': "I'm Anes. Bars, jewelers and showrooms use what I make every day: websites, booking apps and the dashboards that replace their spreadsheets.",
   'hero.cta1': 'See my work', 'hero.cta2': 'Email me',
   'stage.me': "That's me,",
   'status.type': 'shipping one more fix.', 'status.sip': 'refuelling. Coffee helps.', 'status.stretch': 'taking a quick stretch.',
@@ -43,7 +43,7 @@ const en = {
   'svc.3.name': 'Booking & automation', 'svc.3.desc': 'Reservations, offers, e-mail and WhatsApp alerts that save your team time.',
   'services.knowledge': 'Knowledge',
 
-  'process.title': 'Four steps. No middleman.',
+  'process.title': 'Four steps.<br>No middleman.',
   'process.sub': "You see real progress on a live link every week, so changes happen early, while they're still easy.",
   'process.hint': 'Click a step and I walk there.',
   'step.0.name': 'Talk', 'step.0.desc': 'We go over your business and customers. You get a clear plan and price.',
@@ -74,8 +74,8 @@ const sq = {
   'lang.group': 'Gjuha', 'lang.word': 'Shqip',
 
   'hero.kicker': 'Zhvillues web & softueri në Kosovë',
-  'hero.title': ['Uebfaqe që punojnë.', 'Softuer që e drejton', 'biznesin.'],
-  'hero.lead': 'Unë jam Anesi. Dizajnoj dhe ndërtoj uebfaqe të shpejta, përvoja 3D, aplikacione rezervimi dhe panelet pas tyre, nga skica e parë deri te dita e lansimit e më tej.',
+  'hero.title': ['Ndërtoj uebfaqe', 'dhe sistemet', 'pas tyre.'],
+  'hero.lead': 'Unë jam Anesi. Lokale, argjendari dhe sallone i përdorin çdo ditë punët e mia: uebfaqe, aplikacione rezervimi dhe panele që zëvendësojnë tabelat.',
   'hero.cta1': 'Shiko punët e mia', 'hero.cta2': 'Më shkruaj',
   'stage.me': 'Ky jam unë,',
   'status.type': 'duke rregulluar edhe një gabim.', 'status.sip': 'duke mbushur bateritë. Kafeja ndihmon.', 'status.stretch': 'duke bërë pak shtrirje.',
@@ -105,7 +105,7 @@ const sq = {
   'svc.3.name': 'Rezervime & automatizim', 'svc.3.desc': 'Rezervime, oferta, njoftime me e-mail dhe WhatsApp që i kursejnë kohë ekipit tënd.',
   'services.knowledge': 'Njohuri',
 
-  'process.title': 'Katër hapa. Pa ndërmjetës.',
+  'process.title': 'Katër hapa.<br>Pa ndërmjetës.',
   'process.sub': 'Çdo javë e sheh progresin real në një link live, kështu ndryshimet bëhen herët, kur janë ende të lehta.',
   'process.hint': 'Kliko një hap dhe unë ec deri atje.',
   'step.0.name': 'Bisedojmë', 'step.0.desc': 'Flasim për biznesin dhe klientët e tu. Merr një plan dhe çmim të qartë.',

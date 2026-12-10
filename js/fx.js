@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 /*
   Small interaction kit used across the page:
-  kinetic headlines (letters swell near the cursor), magnetic buttons, tilt, text scramble,
+  headlines whose words rise into place, magnetic buttons, tilt, text scramble,
   the cursor, rolling letters, buttons that fill from the pointer, and the marquee.
 */
 
@@ -19,122 +19,40 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 document.documentElement.addEventListener('pointerleave', () => { pointer.active = false; });
 
-let velocity = 0;
-export const setVelocity = (v) => { velocity = v; };
-
-// ---------- kinetic headlines ----------
-// Each letter is a span whose width ("wdth") and weight ("wght") follow the cursor,
-// a slow wave, scroll speed and a reveal value (scroll-scrubbed or played as an intro).
+// ---------- headlines ----------
+// Words rise out of their line once, with transforms only. (Animating the variable font per
+// letter re-lays-out the page every frame: 700 ms a frame on a phone.)
 const recs = [];
-const kio = new IntersectionObserver((entries) => entries.forEach((e) => {
-  const r = recs.find((x) => x.el === e.target); if (r) r.vis = e.isIntersecting;
-}), { rootMargin: '120px 0px' });
+const kio = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting && !e.target._hold) e.target.classList.add('is-in'); }), { rootMargin: '0px 0px -12% 0px' });
 
-function splitInto(parent, text, out) {
-  const words = text.split(' ');
-  words.forEach((word, wi) => {
-    const w = document.createElement('span'); w.className = 'w';
-    for (const c of word) { const s = document.createElement('span'); s.className = 'ch'; s.textContent = c; w.append(s); out.push(s); }
-    parent.append(w);
-    if (wi < words.length - 1) parent.append(' ');
-  });
-}
-
-export function kinetic(el, lines, opts = {}) {
+export function kinetic(el, lines, { fit: doFit = false, hold = false } = {}) {
   let r = recs.find((x) => x.el === el);
-  if (!r) {
-    r = { el, vis: false, intro: 1, reveal: 1, o: { base: [100, 560], peak: [125, 900], radius: 170, wave: 1, fit: false } };
-    recs.push(r); kio.observe(el);
-  }
-  Object.assign(r.o, opts);
+  if (!r) { r = { el, doFit }; recs.push(r); el._hold = hold; if (env.reduced) el.classList.add('is-in'); else kio.observe(el); }
   el.setAttribute('aria-label', lines.join(' '));
   const box = document.createElement('span'); box.className = 'kin'; box.setAttribute('aria-hidden', 'true');
-  const chars = [];
-  r.chars = chars;
-  r.lines = lines.map((line) => { const l = document.createElement('span'); l.className = 'line'; splitInto(l, line, chars); box.append(l); return l; });
+  let k = 0;
+  r.lines = lines.map((line) => {
+    const l = document.createElement('span'); l.className = 'line';
+    line.split(' ').forEach((word, i) => {
+      if (i) l.append(' ');
+      const w = document.createElement('span'); w.className = 'w';
+      const s = document.createElement('span'); s.textContent = word; s.style.setProperty('--k', k++);
+      w.append(s); l.append(w);
+    });
+    box.append(l); return l;
+  });
   el.replaceChildren(box);
-  r.chars = chars;
-  const [w0, g0] = r.o.base;
-  r.st = chars.map(() => ({ w: w0, g: g0, o: 1, cx: 0, cy: 0, lw: -1, lg: -1, lo: -1 }));
-  r.measured = false;
   fit(r);
   return r;
 }
-
 function fit(r) {
-  if (!r.o.fit) return;
+  if (!r.doFit) return;
   r.el.style.fontSize = '';
-  if (innerWidth <= 720) return;
-  const avail = r.el.clientWidth;
-  // measure at the resting width, a little swollen: letters may be mid-animation
-  const keep = r.chars.map((c) => c.style.fontVariationSettings);
-  r.chars.forEach((c) => { c.style.fontVariationSettings = `"wdth" ${r.o.base[0] + 3}, "wght" ${r.o.base[1] + 120}`; });
-  const widest = Math.max(...r.lines.map((l) => l.offsetWidth));
-  r.chars.forEach((c, i) => { c.style.fontVariationSettings = keep[i]; });
-  if (widest > avail * (r.o.room || 0.96)) {
-    const fs = parseFloat(getComputedStyle(r.el).fontSize);
-    r.el.style.fontSize = (fs * (avail * (r.o.room || 0.96)) / widest).toFixed(1) + 'px';
-  }
+  const avail = r.el.clientWidth, widest = Math.max(...r.lines.map((l) => l.scrollWidth));
+  if (widest > avail) r.el.style.fontSize = (parseFloat(getComputedStyle(r.el).fontSize) * avail * 0.985 / widest).toFixed(1) + 'px';
 }
-
-function measure(r) {
-  const b = r.el.getBoundingClientRect();
-  r.chars.forEach((c, i) => {
-    const q = c.getBoundingClientRect();
-    r.st[i].cx = q.left + q.width / 2 - b.left; r.st[i].cy = q.top + q.height / 2 - b.top;
-  });
-  r.measured = true;
-}
-
-export function refitKinetic() { recs.forEach((r) => { fit(r); r.measured = false; }); }
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refitKinetic, 120); });
-
-// play the letters in (intro / after a language switch)
-export function playKinetic(el, { delay = 0, duration = 1.3 } = {}) {
-  const r = recs.find((x) => x.el === el); if (!r) return;
-  if (env.reduced) { r.intro = 1; return; }
-  r.intro = 0;
-  gsap.to(r, { intro: 1, delay, duration, ease: 'power2.out', overwrite: true, onComplete: () => { r.measured = false; } });
-}
-export function playVisibleKinetic() { recs.forEach((r) => { if (r.vis) playKinetic(r.el, { duration: 1 }); }); }
-
-// tie the letters' reveal to scroll position
-export function scrubKinetic(el, ScrollTrigger) {
-  const r = recs.find((x) => x.el === el); if (!r || env.reduced) return;
-  r.reveal = 0;
-  ScrollTrigger.create({ trigger: el, start: 'top 96%', end: 'top 58%', scrub: 0.6, onUpdate: (s) => { r.reveal = s.progress; } });
-}
-
-gsap.ticker.add((time) => {
-  if (!recs.length) return;
-  const squash = env.reduced ? 0 : clamp(Math.abs(velocity) / 45, 0, 0.55);
-  for (const r of recs) {
-    if (!r.vis) continue;
-    if (!r.measured) measure(r);
-    const b = r.el.getBoundingClientRect();
-    const { base, peak, radius, wave } = r.o, n = r.chars.length;
-    const near = pointer.active && env.fine && !env.reduced && pointer.y > b.top - radius && pointer.y < b.bottom + radius;
-    const shown = Math.min(r.reveal, r.intro);
-    for (let i = 0; i < n; i++) {
-      const s = r.st[i];
-      const rv = clamp(shown * 1.7 - (n > 1 ? i / (n - 1) : 0) * 0.7, 0, 1);
-      let k = 0;
-      if (near) { const dx = pointer.x - b.left - s.cx, dy = pointer.y - b.top - s.cy; k = Math.exp(-(dx * dx + dy * dy) / (radius * radius)); }
-      if (wave && !env.reduced) k = Math.max(k, Math.pow(Math.max(0, Math.sin(time * 0.9 - i * 0.16)), 10) * 0.6 * wave);
-      k -= squash;
-      const tw = 75 + (base[0] + (peak[0] - base[0]) * k - 75) * rv;
-      const tg = 200 + (base[1] + (peak[1] - base[1]) * k - 200) * rv;
-      const e = rv < 1 ? 0.3 : 0.16;
-      s.w += (clamp(tw, 75, 125) - s.w) * e; s.g += (clamp(tg, 200, 900) - s.g) * e;
-      s.o += (0.06 + 0.94 * rv - s.o) * 0.3;
-      const ch = r.chars[i];
-      if (Math.abs(s.w - s.lw) > 0.25 || Math.abs(s.g - s.lg) > 1.5) {
-        ch.style.fontVariationSettings = `"wdth" ${s.w.toFixed(1)}, "wght" ${Math.round(s.g)}`; s.lw = s.w; s.lg = s.g;
-      }
-      if (Math.abs(s.o - s.lo) > 0.01) { ch.style.opacity = s.o > 0.995 ? '' : s.o.toFixed(2); s.lo = s.o; }
-    }
-  }
-});
+export function refitKinetic() { recs.forEach(fit); }
+export function playKinetic(el) { el._hold = false; el.classList.add('is-in'); }
 
 // ---------- magnetic + tilt ----------
 export function magnetic(el, strength = 0.3) {

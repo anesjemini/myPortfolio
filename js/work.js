@@ -95,7 +95,7 @@ const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t
 export function initWork({ canvas, section, laptopBox, stripBox, projects, onFocus, onHover, onOpen, reduced = false }) {
   const small = matchMedia('(max-width: 720px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 1.75));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 1.4));
   renderer.debug.checkShaderErrors = false;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -367,13 +367,15 @@ export function initWork({ canvas, section, laptopBox, stripBox, projects, onFoc
   // ---------- loop ----------
   const clock = new THREE.Clock();
   let rx = 0, ry = 0, ema = 0.016, slow = 0, pr = renderer.getPixelRatio();
+  const touch = matchMedia('(pointer: coarse)').matches; let fn = 0, half = false;
   function frame() {
     requestAnimationFrame(frame);
+    if ((touch || half) && ++fn % 2 && !dragging && !transfer && glide === null && Math.abs(fling) < 0.01) return; // drifting: 30 fps will do
     const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
     if (!visible || document.hidden || !cw) return;
     // weak GPU: step the resolution down until it runs smoothly
     ema += (Math.min(raw, 0.1) - ema) * 0.05;
-    if (ema > 0.021 && pr > 0.8) { if (++slow > 45) { slow = 0; pr = Math.max(0.8, pr * 0.85); renderer.setPixelRatio(pr); layout(); } } else slow = 0;
+    if (ema > (touch || half ? 0.042 : 0.021) && pr > 0.8) { if (++slow > 30) { slow = 0; if (!touch && !half) { half = true; ema = 0.016; return; } pr = Math.max(0.8, pr * 0.85); renderer.setPixelRatio(pr); layout(); } } else slow = 0;
 
     // arrival: the lid opens, the screen wakes, the strip rises in, the first project is delivered
     let intro = 1;

@@ -23,16 +23,14 @@ fx.hoverFill();
 const cursor = fx.initCursor(t);
 const terrain = initTerrain($('#terrain'), { reduced });
 
-// ---------- headlines: thin and wide, they swell under the cursor ----------
+// ---------- headlines ----------
 const heroTitle = $('#hero-title'), contactTitle = $('#contact-title'), secTitles = $$('.sec-title');
 function buildTitles() {
-  const r = fx.kinetic(heroTitle, t('hero.title'), { base: [112, 300], peak: [125, 820], radius: 190, wave: 1, fit: true });
-  fx.kinetic(contactTitle, t('contact.title'), { base: [116, 300], peak: [125, 860], radius: 230, wave: 1, fit: true });
-  secTitles.forEach((el) => fx.kinetic(el, t(el.dataset.key).split('<br>'), { base: [108, 320], peak: [125, 800], radius: 150, wave: 0, fit: true }));
-  return r;
+  fx.kinetic(heroTitle, t('hero.title'), { fit: true, hold: true }); // played in after the loader
+  fx.kinetic(contactTitle, t('contact.title'), { fit: true });
+  secTitles.forEach((el) => fx.kinetic(el, t(el.dataset.key).split('<br>'), { fit: true }));
 }
-const heroRec = buildTitles();
-if (!reduced) heroRec.intro = 0; // played in after the loader
+buildTitles();
 
 // ---------- smooth scroll ----------
 let lenis = null, vel = 0, lastY = 0, menuOpen = false, playerOpen = false;
@@ -46,7 +44,7 @@ function onScroll(y) {
   }
   terrain.setScroll(y);
   const max = Math.max(1, root.scrollHeight - innerHeight);
-  totop.style.setProperty('--off', (100 - (y / max) * 100).toFixed(1));
+  if (max - y < innerHeight * 1.5) totop.style.setProperty('--off', (100 - (y / max) * 100).toFixed(1));
 }
 if (!reduced) {
   lenis = new Lenis({ lerp: 0.085, smoothWheel: true });
@@ -58,7 +56,6 @@ if (!reduced) {
 onScroll(scrollY);
 gsap.ticker.add(() => {
   vel *= 0.9;
-  fx.setVelocity(vel);
   terrain.setVelocity(vel);
 });
 function goTo(target, opts = {}) {
@@ -170,9 +167,10 @@ function follow(head, info) {
   if (landed && info.settled && info.slot !== lastSlot) { lastSlot = info.slot; speak('say.' + info.slot); }
   const on = performance.now() < sayUntil && !info.air && !menuOpen && !playerOpen;
   say.classList.toggle('is-on', on);
+  if (!on && pop < 0.85) { bx = null; return; }
   pop += ((on ? 1 : 0.84) - pop) * 0.2;
   const vw = root.clientWidth;
-  const left = head.x + 24 + sayW > vw - 12;
+  const left = head.x + 24 + sayW > vw - 12 || (head.y - sayH < 104 && head.x + 24 + sayW > vw - 130 && !header.classList.contains('is-hidden')); // clear of SQ/EN
   const tx = Math.max(12, Math.min(vw - 12 - sayW, left ? head.x - 24 - sayW : head.x + 24)), ty = Math.max(8, head.y - sayH - 6);
   if (bx === null) { bx = tx; by = ty; }
   bx += (tx - bx) * 0.3; by += (ty - by) * 0.3;
@@ -240,13 +238,21 @@ function fillInfo(i, animate = true) {
   if (animate && !reduced) { info.classList.remove('is-swap'); void info.offsetWidth; info.classList.add('is-swap'); }
 }
 fillInfo(0, false);
-const work = initWork({
+// the laptop scene is built when the page is up and running (or sooner if you get there first)
+let scene3d = null, autoOn = !reduced;
+const makeWork = () => (scene3d ||= initWork({
   canvas: $('#work-canvas'), section: $('.work__stage'),
   laptopBox: $('.work__laptop'), stripBox: $('.work__strip'), projects, reduced,
   onFocus: (i) => { if (i !== activeProject) fillInfo(i); hero.point(); },
   onHover: (k) => cursor.set('work', k ? t('cursor.' + k) : null),
   onOpen: (i) => openPlayer(i),
-});
+}));
+const work = {
+  next() { makeWork().next(); }, prev() { makeWork().prev(); }, select(i) { makeWork().select(i); },
+  setPlaying(on) { autoOn = on; makeWork().setPlaying(on); }, get playing() { return autoOn; },
+  hold(on) { scene3d?.hold(on); }, layout() { scene3d?.layout(); },
+};
+const watchWork = () => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); makeWork(); } }, { rootMargin: '500px 0px' }).observe($('.work__stage'));
 dots.forEach((d) => d.addEventListener('click', () => work.select(+d.dataset.i)));
 $('#w-next').addEventListener('click', () => work.next());
 $('#w-prev').addEventListener('click', () => work.prev());
@@ -404,13 +410,11 @@ gsap.ticker.add((time, dms) => {
     const dx = Math.cos(a) * orb.rx, dy = Math.sin(a) * orb.ry;
     const x = orb.cx + dx * ct - dy * st, y = orb.cy + dx * st + dy * ct;
     const d = Math.sin(a); // +1 = nearest to you
-    const g = smooth(-0.15, 0.8, d);
     const s = (0.68 + 0.32 * (d + 1) / 2) * (orb.hover === k ? 1.14 : 1);
     l.item.style.transform = `translate3d(${(x - l.w / 2).toFixed(1)}px,${(y - l.h / 2).toFixed(1)}px,0) scale(${s.toFixed(3)})`;
     const z = d > 0 ? 7 : 5; // the companion canvas sits at 6: in front of him or behind him
     if (z !== l.z) { l.z = z; l.item.style.zIndex = z; }
-    l.item.style.opacity = (0.55 + 0.45 * smooth(-1, 0.25, d)).toFixed(3);
-    l.item.style.filter = `grayscale(${(1 - g).toFixed(2)}) brightness(${(0.8 + 0.2 * g).toFixed(2)})`;
+    l.item.style.opacity = (0.35 + 0.65 * smooth(-1, 0.25, d)).toFixed(3);
   });
 });
 
@@ -480,8 +484,6 @@ function buildMarquee() { fx.fillTrack(mqA, t('marquee')); mq.measure(); }
 
 // ---------- interaction kit ----------
 $$('[data-magnetic]').forEach((el) => fx.magnetic(el, el.classList.contains('mail') ? 0.16 : 0.3));
-secTitles.forEach((el) => fx.scrubKinetic(el, ScrollTrigger));
-fx.scrubKinetic(contactTitle, ScrollTrigger);
 if (!reduced) {
   gsap.set('.reveal', { opacity: 0, y: 30 });
   ScrollTrigger.batch('.reveal', {
@@ -497,8 +499,10 @@ function layoutAll() {
   work.layout();
   ScrollTrigger.refresh();
 }
-let rz;
-addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layoutAll, 160); });
+let rz, lw = innerWidth;
+addEventListener('resize', () => {
+  if (innerWidth === lw && matchMedia('(pointer: coarse)').matches) return; // just the address bar
+  lw = innerWidth; clearTimeout(rz); rz = setTimeout(layoutAll, 160); });
 document.fonts.ready.then(layoutAll);
 layoutOrbit();
 syncLang();
@@ -515,7 +519,6 @@ onLang(() => {
   if (sayKey) { sayText.textContent = t(sayKey); sayW = say.offsetWidth; sayH = say.offsetHeight; }
   cursor.refresh();
   requestAnimationFrame(() => { syncLang(); moveInd(currentLink); fx.refitKinetic(); ScrollTrigger.refresh(); });
-  fx.playVisibleKinetic();
 });
 
 // ---------- loader → intro ----------
@@ -539,11 +542,13 @@ function start() {
   document.body.classList.remove('is-loading');
   lenis?.start();
   layoutAll();
+  setTimeout(watchWork, reduced ? 0 : 1900); // after the intro
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => makeWork()), 4500);
   if (reduced) { loader.remove(); terrain.intro(0); hero.intro(false); return; }
   terrain.intro(2.6);
   gsap.timeline()
     .to(loader, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.1, ease: 'expo.inOut', onComplete: () => loader.remove() }, 0)
-    .add(() => fx.playKinetic(heroTitle, { duration: 1.7 }), 0.45)
+    .add(() => fx.playKinetic(heroTitle), 0.5)
     .from('.nav > *', { y: -30, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.06, clearProps: 'opacity,transform' }, 0.6)
     .from('.hero__kicker, .hero__lead, .hero__cta > *', { y: 26, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, clearProps: 'opacity,transform' }, 0.75)
     .add(() => hero.intro(true), 0.8)
