@@ -288,6 +288,11 @@ export function initWork({ canvas, section, laptopBox, stripBox, projects, onFoc
     if (vids[shown] && !vids[shown].paused) showVideo(shown);
   }
   function glideTo(card) { glide = offset + (focusX - card.userData.x); idle = 0; }
+  // where card j sits on the loop right now (the strip wraps around the laptop)
+  function placeX(j) {
+    const L = cards.length * pitch, x = focusX - j * pitch + offset;
+    return ((((x - focusX + L / 2) % L) + L) % L) - L / 2 + focusX;
+  }
   const snapTo = (k) => { glide = k * pitch; idle = 0; };
 
   // ---------- input ----------
@@ -405,11 +410,9 @@ export function initWork({ canvas, section, laptopBox, stripBox, projects, onFoc
     const bend = clamp(speed / (pitch * 6), -1, 1);
 
     // place the cards on the loop; the one nearest the laptop is in focus
-    const L = cards.length * pitch;
     let best = null, bestD = Infinity;
     cards.forEach((c, j) => {
-      let x = focusX - j * pitch + offset;
-      x = ((((x - focusX + L / 2) % L) + L) % L) - L / 2 + focusX;
+      const x = placeX(j);
       c.userData.x = x;
       const d = Math.abs(x - focusX);
       if (d < bestD) { bestD = d; best = c; }
@@ -468,9 +471,15 @@ export function initWork({ canvas, section, laptopBox, stripBox, projects, onFoc
   return {
     next() { step(1); },
     prev() { step(-1); },
+    // works before the strip has ever been on screen too (a client logo or a service link)
     select(p) {
       let best = null, bd = Infinity;
-      cards.forEach((c) => { if (c.userData.p === p && Math.abs(c.userData.x - focusX) < bd) { bd = Math.abs(c.userData.x - focusX); best = c; } });
+      cards.forEach((c, j) => {
+        if (c.userData.p !== p) return;
+        c.userData.x = placeX(j);
+        const d = Math.abs(c.userData.x - focusX);
+        if (d < bd) { bd = d; best = c; }
+      });
       if (best) glideTo(best);
     },
     setPlaying(on) { playing = on; idle = on ? 9 : 0; syncVideo(); },

@@ -189,12 +189,24 @@ function swapStatus(anim = true) {
 }
 swapStatus(false);
 
+// the step he is standing on drops open; the one he left folds away
 const steps = $$('.step'), laneFill = $('#steps-progress'), nodes = $$('.lane__node');
+let stepOn = 0;
+function openStep(i) {
+  if (i === stepOn) return;
+  stepOn = i;
+  steps.forEach((s, j) => {
+    s.classList.toggle('is-open', j === i);
+    if (j === i) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+  });
+}
 function walkProgress(p) {
   const x = 0.05 + 0.9 * p;
   laneFill.style.transform = `scaleX(${x.toFixed(4)})`;
-  steps.forEach((s, i) => s.classList.toggle('is-in', x > i / 4 + 0.03));
+  let at = 0;
+  steps.forEach((s, i) => { const on = x > i / 4 + 0.03; s.classList.toggle('is-in', on); if (on) at = i; });
   nodes.forEach((n, i) => n.classList.toggle('is-in', x >= (i + 0.5) / 4 - 0.02));
+  openStep(at);
 }
 
 let loaded = 0, ready = false, started = false, avatarReady;
@@ -422,20 +434,37 @@ gsap.ticker.add((time, dms) => {
 const toolGrid = $('#tool-grid');
 toolGrid.innerHTML = knowledge.map((k, i) => `<li data-name="${k.name}" style="--k:${i}"><i class="ico" aria-hidden="true" style="-webkit-mask-image:url(assets/icons/${k.icon}.svg);mask-image:url(assets/icons/${k.icon}.svg)"></i><span>${k.name}</span></li>`).join('');
 const tiles = $$('li', toolGrid);
-const svcBtns = $$('.svc__item');
-let svcOn = -1;
-function pickService(i) {
-  if (i === svcOn) return;
+// an accordion: one service open at a time, its tools light up (hovering another previews its tools)
+const svcList = $('#svc'), svcRows = $$('.svc__row'), svcBtns = $$('.svc__item'), svcPanels = $$('.svc__panel');
+let svcOn = 0;
+const lightTools = (i) => tiles.forEach((c) => c.classList.toggle('is-hot', i >= 0 && serviceTools[i].includes(c.dataset.name)));
+function setService(i) {
   svcOn = i;
-  svcBtns.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
-  tiles.forEach((c) => c.classList.toggle('is-hot', serviceTools[i].includes(c.dataset.name)));
+  svcRows.forEach((r, j) => {
+    const on = j === i;
+    r.classList.toggle('is-open', on);
+    svcBtns[j].setAttribute('aria-expanded', String(on));
+    svcPanels[j].inert = !on;
+  });
+  lightTools(i);
 }
 svcBtns.forEach((b, i) => {
-  b.addEventListener('click', () => pickService(i));
-  b.addEventListener('focus', () => pickService(i));
-  if (fine) b.addEventListener('pointerenter', () => pickService(i));
+  b.addEventListener('click', () => {
+    setService(svcOn === i ? -1 : i);
+    // the one above folding away can lift this one under the bar: bring it back
+    if (svcOn === i) setTimeout(() => { const top = b.getBoundingClientRect().top; if (top < 90) goTo(scrollY + top - 110, { duration: 0.9 }); }, 720);
+  });
+  if (fine) b.addEventListener('pointerenter', () => lightTools(i));
 });
-pickService(0);
+if (fine) svcList.addEventListener('pointerleave', () => lightTools(svcOn));
+setService(0);
+// "See it in": open that project on the laptop
+$$('.svc__seen a').forEach((a) => a.addEventListener('click', (e) => {
+  e.preventDefault();
+  const i = projects.findIndex((p) => p.name === a.dataset.project);
+  if (i >= 0) work.select(i);
+  goTo('#work', { offset: -20 });
+}));
 
 // ---------- process: click a step, he walks there ----------
 function walkTo(i) {
@@ -499,6 +528,16 @@ function layoutAll() {
   work.layout();
   ScrollTrigger.refresh();
 }
+// dropdowns change the page height: re-measure the scroll triggers once they settle
+let mainH = 0, rfT;
+new ResizeObserver(([e]) => {
+  const h = e.contentRect.height;
+  if (Math.abs(h - mainH) < 1) return;
+  const first = !mainH; mainH = h;
+  if (first) return;
+  clearTimeout(rfT); rfT = setTimeout(() => ScrollTrigger.refresh(), 300);
+}).observe($('#main'));
+
 let rz, lw = innerWidth;
 addEventListener('resize', () => {
   if (innerWidth === lw && matchMedia('(pointer: coarse)').matches) return; // just the address bar

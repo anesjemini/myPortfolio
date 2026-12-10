@@ -142,10 +142,12 @@ export const knowledge = [
   { name: 'Docker', icon: 'docker' },
 ];
 
-// Which knowledge lights up for each service (index into the services list).
+// Which knowledge lights up for each service (index into the services list:
+// CRM, dashboards, custom software, high-end websites, AI agents & automations).
 export const serviceTools = [
-  ['JavaScript', 'TypeScript', 'Next.js', 'Angular'],
-  ['Three.js', 'JavaScript', 'Next.js', 'TypeScript'],
   ['Angular', 'TypeScript', 'Python', 'FastAPI', 'PostgreSQL', 'Docker'],
-  ['Node.js', 'Python', 'FastAPI', 'PostgreSQL', 'Docker'],
+  ['Angular', 'TypeScript', 'FastAPI', 'PostgreSQL'],
+  ['Node.js', 'TypeScript', 'Angular', 'Python', 'FastAPI', 'PostgreSQL', 'Docker'],
+  ['JavaScript', 'TypeScript', 'Three.js', 'Next.js', 'Angular'],
+  ['Python', 'Node.js', 'FastAPI', 'PostgreSQL', 'Docker'],
 ];

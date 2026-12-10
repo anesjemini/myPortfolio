@@ -4,7 +4,7 @@
 
 const en = {
   'meta.title': 'Anes Jemini, web & software developer in Kosovo',
-  'meta.desc': 'Anes Jemini builds fast websites, 3D experiences, booking apps and business dashboards. Web and software developer based in Kosovo.',
+  'meta.desc': 'Anes Jemini designs and builds high-end websites, CRMs, dashboards, custom software and AI automations. Web and software developer based in Kosovo.',
 
   'nav.home': 'Home', 'nav.work': 'Work', 'nav.clients': 'Clients', 'nav.services': 'Services', 'nav.process': 'Process', 'nav.contact': 'Contact',
   'nav.menu': 'Menu', 'nav.close': 'Close', 'nav.sections': 'Sections', 'nav.homeAria': 'Anes Jemini, back to the top',
@@ -12,15 +12,15 @@ const en = {
   'lang.group': 'Language', 'lang.word': 'English',
 
   'hero.kicker': 'Web & software developer in Kosovo',
-  'hero.title': ['I build websites', 'and the systems', 'behind them.'],
-  'hero.lead': "I'm Anes. Bars, jewelers and showrooms use what I make every day: websites, booking apps and the dashboards that replace their spreadsheets.",
+  'hero.title': ['I create solutions,', 'not just software.'],
+  'hero.lead': "I'm Anes. I design what you never thought of, then build it end to end: high-end websites, CRMs, dashboards and AI agents that take the busywork off your team.",
   'hero.cta1': 'See my work', 'hero.cta2': 'Email me',
-  'stage.me': "That's me,",
+  'stage.me': 'Right now:',
   'status.type': 'shipping one more fix.', 'status.sip': 'refuelling. Coffee helps.', 'status.stretch': 'taking a quick stretch.',
   'status.think': 'thinking it through.', 'status.wave': 'saying hi to you!',
   'status.open': 'Open for new projects', 'time.kosovo': 'Kosovo', 'hero.scroll': 'Scroll to my work',
 
-  'marquee': ['Websites', '3D experiences', 'Web apps', 'Dashboards', 'Booking systems', 'Automation'],
+  'marquee': ['High-end websites', 'CRM', 'Dashboards', 'Custom software', 'AI agents', 'Automations'],
 
   'work.title': 'Real projects,<br>live for real businesses.',
   'work.sub': 'They drift past on their own. Drag the strip or pick one and it loads on the laptop.',
@@ -37,10 +37,17 @@ const en = {
   'services.title': 'One developer,<br>start to finish.',
   'services.sub': 'You talk to me directly. I plan it with you, build every part myself and test it on real phones before it goes live.',
   'services.pick': 'Pick a service to see what I build it with.',
-  'svc.0.name': 'Websites', 'svc.0.desc': 'Business sites, menus and landing pages, in Albanian and English, fast on every phone.',
-  'svc.1.name': '3D & animated sites', 'svc.1.desc': 'Interactive 3D scenes and scroll animation that make people stop and remember you.',
-  'svc.2.name': 'Web apps & dashboards', 'svc.2.desc': 'Admin panels for sales, staff, pay and stock that replace the spreadsheet.',
-  'svc.3.name': 'Booking & automation', 'svc.3.desc': 'Reservations, offers, e-mail and WhatsApp alerts that save your team time.',
+  'services.what': 'What I build', 'services.seen': 'See it in',
+  'svc.0.name': 'CRM', 'svc.0.desc': "Your clients, sales and follow-ups in one place, shaped around how you actually sell. No per-seat fees, nothing you'll never use.",
+  'svc.0.t0': 'Client history', 'svc.0.t1': 'Sales pipeline', 'svc.0.t2': 'Roles & access',
+  'svc.1.name': 'Dashboards', 'svc.1.desc': 'Sales, staff, pay and stock live on every phone, updating in real time. The spreadsheet retires.',
+  'svc.1.t0': 'Real-time data', 'svc.1.t1': 'Reports', 'svc.1.t2': 'Shifts & pay',
+  'svc.2.name': 'Custom software', 'svc.2.desc': 'Web apps for the work no off-the-shelf tool fits: bookings, orders, approvals and stock, installable on the phone.',
+  'svc.2.t0': 'Booking systems', 'svc.2.t1': 'Web apps (PWA)', 'svc.2.t2': 'APIs & integrations',
+  'svc.3.name': 'High-end websites', 'svc.3.desc': 'Fast, animated and 3D when it helps, in Albanian and English. Built to make people stop scrolling and remember you.',
+  'svc.3.t0': '3D & motion', 'svc.3.t1': 'SQ / EN', 'svc.3.t2': 'SEO & speed',
+  'svc.4.name': 'AI agents & automations', 'svc.4.desc': 'Agents that answer customers, sort requests and send WhatsApp and e-mail alerts, so your team stops doing the same task twice.',
+  'svc.4.t0': 'AI chat agents', 'svc.4.t1': 'WhatsApp & e-mail', 'svc.4.t2': 'Workflows',
   'services.knowledge': 'Knowledge',
 
   'process.title': 'Four steps.<br>No middleman.',
@@ -57,7 +64,7 @@ const en = {
   'contact.note': 'I usually reply within a day.',
   'contact.time': 'Local time', 'contact.inKosovo': 'in Kosovo', 'contact.status': 'Status', 'contact.top': 'Back to top',
 
-  'say.desk': "Hey, I'm Anes 👋", 'say.present': 'These are live. Pick one!', 'say.orbit': 'Real clients, real work.', 'say.think': 'This is what I build with.',
+  'say.desk': "That's me, building your software.", 'say.present': 'These are live. Pick one!', 'say.orbit': 'Real clients, real work.', 'say.think': 'This is what I build with.',
   'say.walk': "Let's walk it through.", 'say.wave': 'Your turn. Say hi!', 'say.hi': 'Hey! 👋',
 
   'cursor.hi': 'Say hi', 'cursor.drag': 'Drag', 'cursor.open': 'Open', 'cursor.copy': 'Copy', 'cursor.walk': 'Walk here',
@@ -66,7 +73,7 @@ const en = {
 
 const sq = {
   'meta.title': 'Anes Jemini, zhvillues web & softueri në Kosovë',
-  'meta.desc': 'Anes Jemini ndërton uebfaqe të shpejta, përvoja 3D, aplikacione rezervimi dhe panele biznesi. Zhvillues web dhe softueri me bazë në Kosovë.',
+  'meta.desc': 'Anes Jemini dizajnon dhe ndërton uebfaqe premium, CRM, panele, softuer me porosi dhe automatizime me AI. Zhvillues web dhe softueri me bazë në Kosovë.',
 
   'nav.home': 'Ballina', 'nav.work': 'Punët', 'nav.clients': 'Klientët', 'nav.services': 'Shërbimet', 'nav.process': 'Procesi', 'nav.contact': 'Kontakti',
   'nav.menu': 'Menu', 'nav.close': 'Mbyll', 'nav.sections': 'Seksionet', 'nav.homeAria': 'Anes Jemini, kthehu në fillim',
@@ -74,15 +81,15 @@ const sq = {
   'lang.group': 'Gjuha', 'lang.word': 'Shqip',
 
   'hero.kicker': 'Zhvillues web & softueri në Kosovë',
-  'hero.title': ['Ndërtoj uebfaqe', 'dhe sistemet', 'pas tyre.'],
-  'hero.lead': 'Unë jam Anesi. Lokale, argjendari dhe sallone i përdorin çdo ditë punët e mia: uebfaqe, aplikacione rezervimi dhe panele që zëvendësojnë tabelat.',
+  'hero.title': ['Krijoj zgjidhje,', 'jo thjesht softuer.'],
+  'hero.lead': 'Unë jam Anesi. Dizajnoj atë që nuk e ke menduar kurrë, pastaj e ndërtoj nga fillimi në fund: uebfaqe premium, CRM, panele dhe agjentë AI që ia heqin ekipit punën e përsëritur.',
   'hero.cta1': 'Shiko punët e mia', 'hero.cta2': 'Më shkruaj',
-  'stage.me': 'Ky jam unë,',
+  'stage.me': 'Tani:',
   'status.type': 'duke rregulluar edhe një gabim.', 'status.sip': 'duke mbushur bateritë. Kafeja ndihmon.', 'status.stretch': 'duke bërë pak shtrirje.',
   'status.think': 'duke e menduar mirë.', 'status.wave': 'duke të përshëndetur!',
   'status.open': 'I hapur për projekte të reja', 'time.kosovo': 'Kosovë', 'hero.scroll': 'Shko te punët e mia',
 
-  'marquee': ['Uebfaqe', 'Përvoja 3D', 'Aplikacione web', 'Panele', 'Sisteme rezervimi', 'Automatizim'],
+  'marquee': ['Uebfaqe premium', 'CRM', 'Panele', 'Softuer me porosi', 'Agjentë AI', 'Automatizime'],
 
   'work.title': 'Projekte reale,<br>live për biznese reale.',
   'work.sub': 'Kalojnë vetë njëri pas tjetrit. Tërhiqe shiritin ose zgjidh një dhe hapet në laptop.',
@@ -99,10 +106,17 @@ const sq = {
   'services.title': 'Një zhvillues,<br>nga fillimi në fund.',
   'services.sub': 'Flet drejtpërdrejt me mua. E planifikojmë bashkë, e ndërtoj çdo pjesë vetë dhe e testoj në telefona të vërtetë para se të dalë live.',
   'services.pick': 'Zgjidh një shërbim për të parë me çfarë e ndërtoj.',
-  'svc.0.name': 'Uebfaqe', 'svc.0.desc': 'Faqe biznesi, menu dhe faqe prezantuese, shqip dhe anglisht, të shpejta në çdo telefon.',
-  'svc.1.name': 'Faqe 3D & me animacion', 'svc.1.desc': 'Skena 3D interaktive dhe animacione që i bëjnë njerëzit të ndalen dhe të të mbajnë mend.',
-  'svc.2.name': 'Aplikacione & panele', 'svc.2.desc': 'Panele administrimi për shitje, stafin, pagat dhe stokun që e zëvendësojnë Excel-in.',
-  'svc.3.name': 'Rezervime & automatizim', 'svc.3.desc': 'Rezervime, oferta, njoftime me e-mail dhe WhatsApp që i kursejnë kohë ekipit tënd.',
+  'services.what': 'Çfarë ndërtoj', 'services.seen': 'Shiko te',
+  'svc.0.name': 'CRM', 'svc.0.desc': 'Klientët, shitjet dhe ndjekjet në një vend, sipas mënyrës si shet ti. Pa pagesë për çdo përdorues, pa funksione që s’i përdor kurrë.',
+  'svc.0.t0': 'Historiku i klientëve', 'svc.0.t1': 'Rrjedha e shitjeve', 'svc.0.t2': 'Role & qasje',
+  'svc.1.name': 'Panele', 'svc.1.desc': 'Shitjet, stafi, pagat dhe stoku live në çdo telefon, të përditësuara në kohë reale. Tabela del në pension.',
+  'svc.1.t0': 'Të dhëna live', 'svc.1.t1': 'Raporte', 'svc.1.t2': 'Ndërrime & paga',
+  'svc.2.name': 'Softuer me porosi', 'svc.2.desc': 'Aplikacione web për punën që asnjë mjet i gatshëm s’e mbulon: rezervime, porosi, aprovime dhe stok, që instalohen në telefon.',
+  'svc.2.t0': 'Sisteme rezervimi', 'svc.2.t1': 'Aplikacione web (PWA)', 'svc.2.t2': 'API & integrime',
+  'svc.3.name': 'Uebfaqe premium', 'svc.3.desc': 'Të shpejta, me animacion dhe 3D kur ndihmon, shqip dhe anglisht. Të ndërtuara që njerëzit të ndalen dhe të të mbajnë mend.',
+  'svc.3.t0': '3D & animacion', 'svc.3.t1': 'SQ / EN', 'svc.3.t2': 'SEO & shpejtësi',
+  'svc.4.name': 'Agjentë AI & automatizime', 'svc.4.desc': 'Agjentë që u përgjigjen klientëve, i rendisin kërkesat dhe dërgojnë njoftime në WhatsApp dhe e-mail, që ekipi të mos e bëjë të njëjtën punë dy herë.',
+  'svc.4.t0': 'Agjentë bisede AI', 'svc.4.t1': 'WhatsApp & e-mail', 'svc.4.t2': 'Rrjedha pune',
   'services.knowledge': 'Njohuri',
 
   'process.title': 'Katër hapa.<br>Pa ndërmjetës.',
@@ -119,7 +133,7 @@ const sq = {
   'contact.note': 'Zakonisht përgjigjem brenda një dite.',
   'contact.time': 'Ora lokale', 'contact.inKosovo': 'në Kosovë', 'contact.status': 'Statusi', 'contact.top': 'Kthehu lart',
 
-  'say.desk': 'Tung, jam Anesi 👋', 'say.present': 'Këto janë live. Zgjidh një!', 'say.orbit': 'Klientë realë, punë reale.', 'say.think': 'Me këto ndërtoj.',
+  'say.desk': 'Ky jam unë, duke ndërtuar softuerin tënd.', 'say.present': 'Këto janë live. Zgjidh një!', 'say.orbit': 'Klientë realë, punë reale.', 'say.think': 'Me këto ndërtoj.',
   'say.walk': 'Ta kalojmë hap pas hapi.', 'say.wave': 'Radha jote. Më shkruaj!', 'say.hi': 'Tung! 👋',
 
   'cursor.hi': 'Përshëndet', 'cursor.drag': 'Tërhiq', 'cursor.open': 'Hape', 'cursor.copy': 'Kopjo', 'cursor.walk': 'Ec këtu',
